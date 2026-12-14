@@ -23,6 +23,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `make format-check` could not fail: `|| (echo ... && exit 1)` left only the subshell, so the target exited 0
+  with shfmt findings. It now exits 1 (braces instead of a subshell). 11 scripts in `bin/` and `lib/` are
+  shfmt-clean again (`-i 4 -bn -ci -sr`, shfmt 3.15.0; CI installs 3.12.0 via apt and does not run
+  `format-check`) (#27)
+- `ds_target_register.sh` derived the service name without `--service` as the bare PDB name (SID for a CDB
+  root), while `ds_target_update_service.sh` uses `SERVICE_TEMPLATE` / `ROOT_SERVICE_TEMPLATE` / `DB_DOMAIN`.
+  Both now use `ds_derive_service_name` / `ds_expand_service_template` in `lib/ds_lib.sh` (default
+  `{pdb}_exa.{domain}`); a root target without `ROOT_SERVICE_TEMPLATE` keeps the SID. `--service` is
+  unchanged. Tests: `tests/lib_ds_service_template.bats`, `tests/script_ds_target_register.bats` (the compute
+  dry-run test now expects the template-derived name). BATS test count in README and `doc/index.md`: 541 (#25)
 - Audit trail states: Oracle removed the `status` values `IDLE`, `RECOVERING` and `RETRYING` (September 2026).
   They no longer count as collecting (`ds_trail_is_collecting`, `ds_audit_reconcile.sh` compliant bucket,
   `ds_target_audit_trail.sh --list`, `ds_trail_report.sh` summary). The known states live in one place

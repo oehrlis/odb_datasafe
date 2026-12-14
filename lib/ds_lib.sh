@@ -2192,5 +2192,68 @@ ds_trail_summary_json() {
     ' <<< "$rows_json"
 }
 
+# ------------------------------------------------------------------------------
+# Function: ds_expand_service_template
+# Purpose.: Expand a service name template from explicit name components
+# Args....: $1 - Template string (e.g. "{pdb}_exa.{domain}")
+#           $2 - Domain
+#           $3 - Cluster name (may be empty)
+#           $4 - CDB / SID name (may be empty)
+#           $5 - PDB name (may be empty)
+# Output..: Expanded service name to stdout
+# Placeholders: {pdb} {cdb} {cluster} {sid} (lower) / upper-case variants,
+#               {domain}; {sid} is an alias for {cdb}
+# ------------------------------------------------------------------------------
+ds_expand_service_template() {
+    local result="$1"
+    local domain="$2"
+    local cluster="${3:-}"
+    local cdb="${4:-}"
+    local pdb="${5:-}"
+
+    result="${result//\{pdb\}/${pdb,,}}"
+    result="${result//\{PDB\}/${pdb^^}}"
+    result="${result//\{cdb\}/${cdb,,}}"
+    result="${result//\{CDB\}/${cdb^^}}"
+    result="${result//\{cluster\}/${cluster,,}}"
+    result="${result//\{CLUSTER\}/${cluster^^}}"
+    result="${result//\{domain\}/$domain}"
+    result="${result//\{sid\}/${cdb,,}}"
+    result="${result//\{SID\}/${cdb^^}}"
+
+    printf '%s' "$result"
+}
+
+# ------------------------------------------------------------------------------
+# Function: ds_derive_service_name
+# Purpose.: Derive the default service name from SERVICE_TEMPLATE (non-root) or
+#           ROOT_SERVICE_TEMPLATE (CDB root); shared by register and update_service
+# Args....: $1 - "true" for a CDB root target, anything else for a PDB
+#           $2 - Cluster name (may be empty)
+#           $3 - CDB / SID name
+#           $4 - PDB name
+# Config..: DB_DOMAIN (default oradba.ch), SERVICE_TEMPLATE (default
+#           {pdb}_exa.{domain}), ROOT_SERVICE_TEMPLATE (default empty)
+# Returns.: 0 on success, 1 for a root target without ROOT_SERVICE_TEMPLATE
+# Output..: Service name to stdout
+# ------------------------------------------------------------------------------
+ds_derive_service_name() {
+    local is_root="$1"
+    local cluster="${2:-}"
+    local cdb="${3:-}"
+    local pdb="${4:-}"
+    local domain="${DB_DOMAIN:-oradba.ch}"
+    local template
+
+    if [[ "$is_root" == "true" ]]; then
+        template="${ROOT_SERVICE_TEMPLATE:-}"
+        [[ -n "$template" ]] || return 1
+    else
+        local default_template='{pdb}_exa.{domain}'
+        template="${SERVICE_TEMPLATE:-$default_template}"
+    fi
+    ds_expand_service_template "$template" "$domain" "$cluster" "$cdb" "$pdb"
+}
+
 readonly DS_LIB_SH_LOADED=1
 # Library loaded successfully (v4.0.0)

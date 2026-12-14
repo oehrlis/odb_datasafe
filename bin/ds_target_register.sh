@@ -186,7 +186,8 @@ SECRET FILE SUPPORT:
 
 CONNECTION:
         --port PORT                     Listener port (default: 1521)
-        --service SERVICE               Service name (default: auto-derived from PDB/SID)
+        --service SERVICE               Service name (default: auto-derived from SERVICE_TEMPLATE /
+                                        ROOT_SERVICE_TEMPLATE, as ds_target_update_service.sh)
         --ds-user USER                  Data Safe user (default: DS_ADMIN)
         --connector-compartment COMP    Compartment to search for connector (default: same as -c)
 
@@ -1074,10 +1075,14 @@ validate_inputs() {
 
     # Derive service name if not provided
     if [[ -z "$SERVICE_NAME" ]]; then
-        if [[ "$RUN_ROOT" == "true" ]]; then
+        # Same SERVICE_TEMPLATE / ROOT_SERVICE_TEMPLATE logic as ds_target_update_service.sh
+        local tmpl_cluster=""
+        if [[ -n "$CLUSTER" ]] && ! is_ocid "$CLUSTER"; then
+            tmpl_cluster="$CLUSTER"
+        fi
+        if ! SERVICE_NAME=$(ds_derive_service_name "$RUN_ROOT" "$tmpl_cluster" "$SID" "$PDB"); then
+            # Root target without ROOT_SERVICE_TEMPLATE: keep the SID
             SERVICE_NAME="${SID}"
-        else
-            SERVICE_NAME="${PDB}"
         fi
         log_info "Auto-derived service name: $SERVICE_NAME"
     fi
