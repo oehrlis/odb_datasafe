@@ -21,6 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `unknown state` and the start path skips such a trail with a WARN instead of starting it.
   `ds_audit_trail_state.sh` uses the shared jq prelude instead of its own copy of the state logic.
 - README and `doc/index.md`: BATS test count 522 (was 496 / 414)
+- Release asset `.sha256`: `scripts/build.sh` writes the checksum from inside `dist/`, so the file names the
+  tarball without a path and `shasum -a 256 -c` works next to a downloaded asset (it held the absolute CI
+  runner path up to 1.4.0). Test: `tests/template_helpers.bats`
 
 ## [1.4.0] - 2026-11-24
 
