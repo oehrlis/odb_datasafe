@@ -224,10 +224,9 @@ tar -czf "$TARBALL" -C "$SOURCE_DIR" --exclude=doc/release_notes "${FILES[@]}"
 echo "Created tarball: $TARBALL"
 
 if [[ "$CHECKSUM" == true ]]; then
-    if command_exists sha256sum; then
-        sha256sum "$TARBALL" > "$CHECKSUM_FILE"
-    else
-        shasum -a 256 "$TARBALL" > "$CHECKSUM_FILE"
-    fi
+    # Written from inside the dist directory: the file names the tarball
+    # without a path, so "shasum -a 256 -c" works next to a downloaded
+    # release asset (it held the absolute CI runner path up to 1.4.0)
+    (cd "${TARBALL%/*}" && checksum_cmd "${TARBALL##*/}") > "$CHECKSUM_FILE"
     echo "Created checksum: $CHECKSUM_FILE"
 fi

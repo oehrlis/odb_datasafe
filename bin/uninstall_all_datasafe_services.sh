@@ -6,7 +6,7 @@
 # Author.....: Stefan Oehrli (oes) stefan.oehrli@oradba.ch
 # Editor.....: Stefan Oehrli
 # Date.......: 2026.06.29
-# Version....: v1.0.1
+# Version....: v1.4.0
 # Purpose....: Wrapper: uninstall all Oracle Data Safe systemd services.
 #              Discovers installed services via systemctl (catches orphaned services
 #              where CONNECTOR_BASE may no longer exist) and delegates per-connector

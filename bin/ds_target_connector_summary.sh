@@ -5,7 +5,7 @@
 # Script.....: ds_target_connector_summary.sh
 # Author.....: Stefan Oehrli (oes) stefan.oehrli@oradba.ch
 # Date.......: 2026.03.02
-# Version....: v0.19.1
+# Version....: v1.4.0
 # Purpose....: List Data Safe targets grouped by on-premises connector
 #              with summary counts and lifecycle state information
 # License....: Apache License Version 2.0

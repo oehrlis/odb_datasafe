@@ -5,7 +5,7 @@
 # Script.....: ds_target_update_service.sh
 # Author.....: Stefan Oehrli (oes) stefan.oehrli@oradba.ch
 # Date.......: 2026.03.05
-# Version....: v0.19.1
+# Version....: v1.4.0
 # Purpose....: Update Oracle Data Safe target service names and/or listener ports
 # License....: Apache License Version 2.0
 # ------------------------------------------------------------------------------

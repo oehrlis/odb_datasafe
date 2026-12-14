@@ -5,7 +5,7 @@
 # Script.....: ds_audit_trail_state.sh
 # Author.....: Stefan Oehrli (oes) stefan.oehrli@oradba.ch
 # Date.......: 2026.08.24
-# Version....: v1.1.1
+# Version....: v1.4.0
 # Purpose....: Report Data Safe audit trail states directly from the OCI
 #              audit-trail list API. Trail-centric view; no target join.
 #              Ideal for monitoring during or after a reconcile run.
@@ -71,12 +71,15 @@ Description:
     Useful for monitoring collection progress after ds_audit_reconcile.sh.
 
     Effective state combines lifecycle-state and status:
-      COLLECTING / IDLE / STARTING   collection is running or on the way
+      COLLECTING / STARTING / RESUMING
+                                     collection is running or on the way
       NOT_STARTED                    trail exists but was never started
       STOPPED                        collection was stopped intentionally
       NEEDS_ATTENTION                lifecycle NEEDS_ATTENTION/FAILED, or
                                      status STOPPED_NEEDS_ATTN/STOPPED_FAILED
       UNKNOWN                        status and lifecycle both absent
+    A state outside this list (Oracle removed IDLE, RECOVERING and RETRYING
+    in Sep 2026) is shown as is and named in a warning.
 
 Options:
   Common:
@@ -282,22 +285,14 @@ build_rows() {
     local state_arg="${STATE_FILTER:-}"
     local display_arg="${DISPLAY_FILTER:-}"
 
-    jq -c --arg state_filter "$state_arg" --arg display_filter "$display_arg" '
-        def effective_state(ls; st):
-            if (ls == "NEEDS_ATTENTION" or ls == "FAILED") then "NEEDS_ATTENTION"
-            elif (ls == "DELETING" or ls == "DELETED") then ls
-            elif (st == "STOPPED_NEEDS_ATTN" or st == "STOPPED_FAILED") then "NEEDS_ATTENTION"
-            elif (st != null and st != "") then st
-            elif (ls != null and ls != "") then ls
-            else "UNKNOWN"
-            end;
+    jq -c --arg state_filter "$state_arg" --arg display_filter "$display_arg" "${DS_TRAIL_JQ_PRELUDE}"'
         [
             .[] |
             {
                 "display-name":          .["display-name"],
                 "status":                .["status"],
                 "lifecycle-state":       .["lifecycle-state"],
-                "effective-state":       effective_state(.["lifecycle-state"]; .["status"]),
+                "effective-state":       trail_effective_state(.),
                 "lifecycle-details":     .["lifecycle-details"],
                 "trail-location":        .["trail-location"],
                 "target-id":             .["target-id"],
@@ -395,6 +390,7 @@ render_summary_table() {
 render_report() {
     local rows summary
     rows=$(build_rows)
+    ds_warn_unknown_trail_states "$rows" effective-state
     summary=$(summary_json "$rows")
 
     case "$OUTPUT_FORMAT" in

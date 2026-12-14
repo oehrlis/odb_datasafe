@@ -5,7 +5,7 @@
 # Script.....: ds_tag_namespace.sh
 # Author.....: Stefan Oehrli (oes) stefan.oehrli@oradba.ch
 # Date.......: 2026.10.06
-# Version....: v1.2.0
+# Version....: v1.4.0
 # Purpose....: Create or align a defined-tag namespace from a JSON definition
 # License....: Apache License Version 2.0
 # ------------------------------------------------------------------------------

@@ -5,7 +5,7 @@
 # Script.....: ds_target_refresh.sh
 # Author.....: Stefan Oehrli (oes) stefan.oehrli@oradba.ch
 # Date.......: 2026.03.02
-# Version....: v0.19.1
+# Version....: v1.4.0
 # Purpose....: Refresh Oracle Data Safe target databases
 # Usage......: ds_target_refresh.sh [OPTIONS] [TARGETS...]
 # License....: Apache License Version 2.0

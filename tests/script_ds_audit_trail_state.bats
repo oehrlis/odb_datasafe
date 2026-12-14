@@ -102,3 +102,19 @@ EOF
     [ "$status" -eq 1 ]
     [[ "$output" == *"--all cannot be combined with an explicit compartment"* ]]
 }
+
+@test "ds_audit_trail_state: a removed state is shown as is and named in a warning" {
+    jq '.data.items[0].status = "RECOVERING"' "${TRAILS_FILE}" > "${TRAILS_FILE}.new"
+    mv "${TRAILS_FILE}.new" "${TRAILS_FILE}"
+    run "${BIN_DIR}/ds_audit_trail_state.sh" --trails-json "${TRAILS_FILE}" -f csv
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Unknown audit trail state(s): RECOVERING (1)"* ]]
+    [[ "$output" == *"RECOVERING"* ]]
+}
+
+@test "ds_audit_trail_state: known states raise no unknown warning" {
+    run "${BIN_DIR}/ds_audit_trail_state.sh" --trails-json "${TRAILS_FILE}" -f csv
+    [ "$status" -eq 0 ]
+    [[ "$output" != *"Unknown audit trail state"* ]]
+}
+
