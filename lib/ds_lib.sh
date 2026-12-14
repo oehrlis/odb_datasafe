@@ -1702,8 +1702,8 @@ ds_create_connector() {
 # Output..: JSON object {"data":{"items":[...]}} on stdout
 # Notes...: One bulk call instead of one call per target. Audit trails carry two
 #           independent state fields: "lifecycle-state" (ACTIVE, NEEDS_ATTENTION,
-#           FAILED, ...) and "status" (NOT_STARTED, COLLECTING, IDLE, STOPPED,
-#           ...). Both are needed to judge a trail; see ds_trail_effective_state.
+#           FAILED, ...) and "status" (NOT_STARTED, COLLECTING, STOPPED, ...).
+#           Both are needed to judge a trail; see ds_trail_effective_state.
 # ------------------------------------------------------------------------------
 ds_list_audit_trails() {
     local compartment="$1"
@@ -1822,9 +1822,63 @@ ds_trail_effective_state() {
 # ------------------------------------------------------------------------------
 ds_trail_is_collecting() {
     case "${1^^}" in
-        COLLECTING | STARTING | RESUMING | RECOVERING | RETRYING | IDLE) return 0 ;;
+        COLLECTING | STARTING | RESUMING) return 0 ;;
         *) return 1 ;;
     esac
+}
+
+# ------------------------------------------------------------------------------
+# Variable: DS_TRAIL_KNOWN_STATES
+# Purpose.: Every effective trail state the scripts know how to judge
+# Notes...: status values after Oracle removed IDLE, RECOVERING and RETRYING
+#           (Sep 2026): NOT_STARTED, STARTING, COLLECTING, RESUMING, STOPPING,
+#           STOPPED (STOPPED_NEEDS_ATTN/STOPPED_FAILED become NEEDS_ATTENTION).
+#           Lifecycle fallbacks: INACTIVE, UPDATING, ACTIVE, DELETING, DELETED.
+#           NO_TRAIL is the report value for a target without trail object.
+#           Anything else - a removed state in old data, a state Oracle adds,
+#           UNKNOWN (both fields empty) - is reported as unknown, never folded
+#           into another bucket. trail_state_known in DS_TRAIL_JQ_PRELUDE holds
+#           the same list; tests/lib_ds_audit_trail.bats pins that.
+# ------------------------------------------------------------------------------
+readonly DS_TRAIL_KNOWN_STATES="NOT_STARTED STARTING COLLECTING RESUMING STOPPING STOPPED NEEDS_ATTENTION INACTIVE UPDATING ACTIVE DELETING DELETED NO_TRAIL"
+
+# ------------------------------------------------------------------------------
+# Function: ds_trail_is_known_state
+# Purpose.: Test whether an effective trail state is one the scripts know
+# Args....: $1 - Normalized state (see ds_trail_effective_state)
+# Returns.: 0 if known, 1 otherwise
+# Output..: None
+# ------------------------------------------------------------------------------
+ds_trail_is_known_state() {
+    local state="${1^^}"
+    [[ -n "$state" && " ${DS_TRAIL_KNOWN_STATES} " == *" ${state} "* ]]
+}
+
+# ------------------------------------------------------------------------------
+# Function: ds_warn_unknown_trail_states
+# Purpose.: Name every unknown trail state in a set of rows
+# Args....: $1 - rows JSON array
+#           $2 - field holding the state (default: trail-state)
+# Returns.: 0 always
+# Output..: One WARN with each unknown state and its count, nothing when all
+#           states are known
+# Notes...: A state the scripts cannot judge must never pass silently - it is
+#           counted as unknown in the summaries and named here.
+# ------------------------------------------------------------------------------
+ds_warn_unknown_trail_states() {
+    local rows_json="${1:-[]}"
+    local field="${2:-trail-state}"
+    local unknown
+
+    unknown=$(jq -r --arg f "$field" "${DS_TRAIL_JQ_PRELUDE}"'
+        map(.[$f] // "UNKNOWN") | map(select(trail_state_known(.) | not))
+        | group_by(.) | map("\(.[0]) (\(length))") | join(", ")
+    ' <<< "$rows_json" 2> /dev/null) || unknown=""
+    if [[ -n "$unknown" ]]; then
+        log_warn "Unknown audit trail state(s): ${unknown} - counted as unknown, not judged;" \
+            "check the Data Safe audit trail states (known: ${DS_TRAIL_KNOWN_STATES})"
+    fi
+    return 0
 }
 
 # ------------------------------------------------------------------------------
@@ -1886,10 +1940,11 @@ ds_collect_trail_items() {
 # Variable: DS_TRAIL_JQ_PRELUDE
 # Purpose.: jq function library mirroring ds_trail_effective_state for bulk work
 # Notes...: Building 1390 rows with a bash loop costs one fork per field. The jq
-#           implementation must stay in sync with ds_trail_effective_state and
-#           ds_trail_is_collecting; tests/script_ds_trail_report.bats pins that.
-#           Provides: trail_effective_state, trail_state_rank, target_environment,
-#           target_container_type.
+#           implementation must stay in sync with ds_trail_effective_state,
+#           ds_trail_is_collecting and DS_TRAIL_KNOWN_STATES; the bats tests
+#           pin that. Provides: trail_effective_state, trail_state_rank,
+#           trail_state_known, trail_is_collecting, target_environment,
+#           target_container_type, target_stage.
 # ------------------------------------------------------------------------------
 DS_TRAIL_JQ_PRELUDE='
 def trail_effective_state(t):
@@ -1905,8 +1960,15 @@ def trail_effective_state(t):
 
 def trail_state_rank($s):
   {"NEEDS_ATTENTION":0,"NOT_STARTED":1,"STOPPED":2,"STOPPING":3,"INACTIVE":4,
-   "DELETING":5,"DELETED":6,"RETRYING":7,"RECOVERING":8,"RESUMING":9,
-   "STARTING":10,"IDLE":11,"COLLECTING":12}[$s] // 7;
+   "DELETING":5,"DELETED":6,"RESUMING":9,"STARTING":10,"COLLECTING":12}[$s] // 7;
+
+def trail_state_known($s):
+  ["NOT_STARTED","STARTING","COLLECTING","RESUMING","STOPPING","STOPPED",
+   "NEEDS_ATTENTION","INACTIVE","UPDATING","ACTIVE","DELETING","DELETED",
+   "NO_TRAIL"] | index([$s]) != null;
+
+def trail_is_collecting($s):
+  ["COLLECTING","STARTING","RESUMING"] | index([$s]) != null;
 
 def target_environment(t; $ns):
   (t["defined-tags"][$ns]["Environment"] // "") as $env
@@ -2094,18 +2156,21 @@ ds_build_trail_rows() {
 # Args....: $1 - rows JSON array from ds_build_trail_rows
 # Returns.: 0 on success, 1 on jq error
 # Output..: JSON array of summary objects on stdout
+# Notes...: "other" holds known states that need no bucket of their own
+#           (STOPPED, INACTIVE, ...); "unknown" holds every state outside
+#           DS_TRAIL_KNOWN_STATES.
 # ------------------------------------------------------------------------------
 ds_trail_summary_json() {
     local rows_json="${1:-[]}"
 
-    jq -c '
+    jq -c "${DS_TRAIL_JQ_PRELUDE}"'
         def bucket($s):
-          if ($s == "COLLECTING" or $s == "IDLE" or $s == "RECOVERING"
-               or $s == "STARTING" or $s == "RESUMING" or $s == "RETRYING") then "collecting"
+          if trail_is_collecting($s) then "collecting"
           elif $s == "NOT_STARTED" then "not_started"
           elif $s == "NEEDS_ATTENTION" then "needs_attention"
           elif $s == "NO_TRAIL" then "no_trail"
-          else "other"
+          elif trail_state_known($s) then "other"
+          else "unknown"
           end;
 
         def agg($env; $rows):
@@ -2117,6 +2182,7 @@ ds_trail_summary_json() {
             needs_attention: ($rows | map(select(bucket(.["trail-state"]) == "needs_attention")) | length),
             no_trail:        ($rows | map(select(bucket(.["trail-state"]) == "no_trail"))        | length),
             other:           ($rows | map(select(bucket(.["trail-state"]) == "other"))           | length),
+            unknown:         ($rows | map(select(bucket(.["trail-state"]) == "unknown"))         | length),
             "volume-bytes":  ($rows | map(.["volume-bytes"] // 0) | add // 0)
           };
 

@@ -8,6 +8,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Audit trail states: Oracle removed the `status` values `IDLE`, `RECOVERING` and `RETRYING` (September 2026).
+  They no longer count as collecting (`ds_trail_is_collecting`, `ds_audit_reconcile.sh` compliant bucket,
+  `ds_target_audit_trail.sh --list`, `ds_trail_report.sh` summary). The known states live in one place
+  (`DS_TRAIL_KNOWN_STATES` in `lib/ds_lib.sh`, mirrored by `trail_state_known` in the jq prelude, a test keeps
+  both in sync). Any other state - a removed one in an old snapshot, one Oracle adds, `UNKNOWN` - is never
+  folded into another bucket: `ds_trail_report.sh`, `ds_audit_reconcile.sh` and `ds_audit_trail_state.sh` name
+  it with its count in a WARN, `ds_trail_report.sh` counts it in a new `unknown` column (table, JSON summary,
+  last CSV column so positional readers keep working), `ds_target_audit_trail.sh --list` marks it
+  `unknown state` and the start path skips such a trail with a WARN instead of starting it.
+  `ds_audit_trail_state.sh` uses the shared jq prelude instead of its own copy of the state logic.
+- README and `doc/index.md`: BATS test count 522 (was 496 / 414)
+
 ## [1.4.0] - 2026-11-24
 
 ### Added

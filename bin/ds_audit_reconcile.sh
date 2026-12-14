@@ -449,6 +449,7 @@ collect_state() {
         "$TAG_NAMESPACE" "") || die "Failed to build reconcile rows"
 
     log_info "Targets in scope: $(jq 'length' <<< "$ROWS_JSON")"
+    ds_warn_unknown_trail_states "$ROWS_JSON"
     return 0
 }
 
@@ -464,11 +465,9 @@ collect_state() {
 select_rows() {
     local bucket="$1"
 
-    jq -c --arg bucket "$bucket" '
+    jq -c --arg bucket "$bucket" "${DS_TRAIL_JQ_PRELUDE}"'
         def is_untagged:   (.stage == "-" or .stage == "" or (.stage | ascii_downcase) == "undef");
-        def is_collecting: . as $r
-                           | ["COLLECTING","IDLE","RECOVERING","STARTING","RESUMING","RETRYING"]
-                           | index($r["trail-state"]) != null;
+        def is_collecting: trail_is_collecting(.["trail-state"]);
         map(select(
             if $bucket == "untagged"    then is_untagged
             elif $bucket == "no-trail"  then (.["trail-state"] == "NO_TRAIL" and .["audit-profile-id"] != null)

@@ -43,17 +43,21 @@ An OCI audit trail carries two independent state fields:
 | Field | Values | Meaning |
 | --- | --- | --- |
 | `lifecycle-state` | `ACTIVE`, `NEEDS_ATTENTION`, `FAILED`, `DELETING`, ... | Is the trail object healthy? |
-| `status` | `NOT_STARTED`, `COLLECTING`, `IDLE`, `STOPPED`, `STOPPED_NEEDS_ATTN`, ... | Is collection running? |
+| `status` | `NOT_STARTED`, `STARTING`, `COLLECTING`, `RESUMING`, `STOPPING`, `STOPPED`, `STOPPED_NEEDS_ATTN`, `STOPPED_FAILED` | Is collection running? |
 
 Both scripts collapse the two into one reported state:
 
 | Reported state | Derived from |
 | --- | --- |
-| `COLLECTING`, `IDLE`, `STARTING`, `RESUMING`, `RECOVERING`, `RETRYING` | `status`, collection is running |
+| `COLLECTING`, `STARTING`, `RESUMING` | `status`, collection is running |
 | `NOT_STARTED` | `status`, the trail exists but was never started |
 | `STOPPED`, `INACTIVE` | collection was stopped |
 | `NEEDS_ATTENTION` | `lifecycle-state` `NEEDS_ATTENTION`/`FAILED`, or `status` `STOPPED_NEEDS_ATTN`/`STOPPED_FAILED` |
 | `NO_TRAIL` | not an OCI state - the target has no trail object at all |
+| anything else | counted as `unknown` in the summaries and named in a warning - never folded into another bucket |
+
+Oracle removed the `status` values `IDLE`, `RECOVERING` and `RETRYING` in September 2026. A trail that still
+reports one of them (old snapshot, cached JSON) shows up as unknown, as does a state Oracle adds later.
 
 Reading `lifecycle-state` alone can never surface `NOT_STARTED`, which is what
 most of a fresh tenancy looks like.
