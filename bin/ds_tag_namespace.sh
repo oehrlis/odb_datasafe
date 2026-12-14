@@ -45,7 +45,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LIB_DIR="${SCRIPT_DIR}/../lib"
 
 SCRIPT_NAME="ds_tag_namespace"
-SCRIPT_VERSION="$(grep '^version:' "${SCRIPT_DIR}/../.extension" 2> /dev/null | awk '{print $2}' | tr -d '\n' || echo '1.2.0')"
+SCRIPT_VERSION="$(awk '/^version:/ {print $2; exit}' "${SCRIPT_DIR}/../.extension" 2> /dev/null || true)"
+SCRIPT_VERSION="${SCRIPT_VERSION:-unknown}"
 
 if [[ ! -f "${LIB_DIR}/ds_lib.sh" ]]; then
     echo "[ERROR] Cannot find ds_lib.sh in ${LIB_DIR}" >&2

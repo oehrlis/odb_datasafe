@@ -113,7 +113,7 @@ teardown() {
 @test "ds_find_untagged_targets.sh has SCRIPT_DIR before SCRIPT_VERSION" {
     # Verify initialization order
     script_dir_line=$(grep -n "^SCRIPT_DIR=" "$SCRIPT_PATH" | cut -d: -f1)
-    version_line=$(grep -n "^SCRIPT_VERSION=" "$SCRIPT_PATH" | cut -d: -f1)
+    version_line=$(grep -n -m1 "^SCRIPT_VERSION=" "$SCRIPT_PATH" | cut -d: -f1)
     
     [ -n "$script_dir_line" ]
     [ -n "$version_line" ]

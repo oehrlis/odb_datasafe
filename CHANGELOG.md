@@ -37,6 +37,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Release asset `.sha256`: `scripts/build.sh` writes the checksum from inside `dist/`, so the file names the
   tarball without a path and `shasum -a 256 -c` works next to a downloaded asset (it held the absolute CI
   runner path up to 1.4.0). Test: `tests/template_helpers.bats`
+- `SCRIPT_VERSION` in 29 `bin/` scripts: the `|| echo '<version>'` fallback after `grep | awk | tr` was never
+  reached (`tr` ends the pipe with status 0) and named stale versions (0.19.1, 1.1.0, 1.2.0, 1.3.2);
+  `ds_database_prereqs.sh` had `0.19.0` hard-coded. All read `version:` from `.extension` with awk and say
+  `unknown` when it is missing (#28). Test: `tests/script_version_source.bats`
 
 ## [1.4.0] - 2026-11-24
 
