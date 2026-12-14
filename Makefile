@@ -153,7 +153,7 @@ check: lint format-check test ## Run all checks (lint + format-check + test)
 # ==============================================================================
 
 .PHONY: lint
-lint: lint-shell lint-markdown check-version ## Run all lint checks
+lint: lint-shell lint-markdown check-version check-header-version ## Run all lint checks
 
 .PHONY: lint-shell
 lint-shell: ## Lint shell scripts with shellcheck
@@ -271,6 +271,14 @@ check-version: ## Validate semantic version format in VERSION file
 		&& echo -e "$(COLOR_GREEN)✓ Version is valid: $(VERSION)$(COLOR_RESET)" \
 		|| (echo -e "$(COLOR_RED)✗ Invalid version format in VERSION$(COLOR_RESET)"; exit 1)
 
+.PHONY: check-header-version
+check-header-version: ## Check that every bin/ and lib/ script header names the VERSION
+	@./scripts/header_version.sh --check
+
+.PHONY: sync-header-version
+sync-header-version: ## Set the "# Version....:" header of bin/ and lib/ scripts to VERSION
+	@./scripts/header_version.sh --fix
+
 .PHONY: version
 version: ## Show current version
 	@echo -e "$(COLOR_BOLD)$(PROJECT_NAME) Version: $(COLOR_GREEN)$(VERSION)$(COLOR_RESET)"
@@ -278,13 +286,18 @@ version: ## Show current version
 .PHONY: version-bump-patch
 version-bump-patch: ## Bump patch version (0.0.X) -> commit
 	@echo -e "$(COLOR_BLUE)Bumping patch version...$(COLOR_RESET)"
+	@if ! $(GIT) diff --quiet HEAD -- bin lib; then \
+		echo -e "$(COLOR_RED)❌ bin/ or lib/ has uncommitted changes - the bump commits the script headers there$(COLOR_RESET)"; \
+		exit 1; \
+	fi
 	@current="$$(cat VERSION)"; \
 	major="$${current%%.*}"; rest="$${current#*.}"; \
 	minor="$${rest%%.*}"; patch="$${rest#*.}"; \
 	new_version="$$major.$$minor.$$((patch + 1))"; \
 	echo "$$new_version" > VERSION; \
 	perl -pi -e "s/^version:.*/version: $$new_version/" .extension; \
-	$(GIT) add VERSION .extension; \
+	./scripts/header_version.sh --fix > /dev/null || exit 1; \
+	$(GIT) add VERSION .extension bin lib; \
 	$(GIT) commit -m "chore: bump version to v$$new_version"; \
 	echo -e "$(COLOR_GREEN)✓ Bumped and committed: $$current -> v$$new_version$(COLOR_RESET)"; \
 	echo "   Next: make tag"
@@ -292,13 +305,18 @@ version-bump-patch: ## Bump patch version (0.0.X) -> commit
 .PHONY: version-bump-minor
 version-bump-minor: ## Bump minor version (0.X.0) -> commit
 	@echo -e "$(COLOR_BLUE)Bumping minor version...$(COLOR_RESET)"
+	@if ! $(GIT) diff --quiet HEAD -- bin lib; then \
+		echo -e "$(COLOR_RED)❌ bin/ or lib/ has uncommitted changes - the bump commits the script headers there$(COLOR_RESET)"; \
+		exit 1; \
+	fi
 	@current="$$(cat VERSION)"; \
 	major="$${current%%.*}"; rest="$${current#*.}"; \
 	minor="$${rest%%.*}"; \
 	new_version="$$major.$$((minor + 1)).0"; \
 	echo "$$new_version" > VERSION; \
 	perl -pi -e "s/^version:.*/version: $$new_version/" .extension; \
-	$(GIT) add VERSION .extension; \
+	./scripts/header_version.sh --fix > /dev/null || exit 1; \
+	$(GIT) add VERSION .extension bin lib; \
 	$(GIT) commit -m "chore: bump version to v$$new_version"; \
 	echo -e "$(COLOR_GREEN)✓ Bumped and committed: $$current -> v$$new_version$(COLOR_RESET)"; \
 	echo "   Next: make tag"
@@ -306,12 +324,17 @@ version-bump-minor: ## Bump minor version (0.X.0) -> commit
 .PHONY: version-bump-major
 version-bump-major: ## Bump major version (X.0.0) -> commit
 	@echo -e "$(COLOR_BLUE)Bumping major version...$(COLOR_RESET)"
+	@if ! $(GIT) diff --quiet HEAD -- bin lib; then \
+		echo -e "$(COLOR_RED)❌ bin/ or lib/ has uncommitted changes - the bump commits the script headers there$(COLOR_RESET)"; \
+		exit 1; \
+	fi
 	@current="$$(cat VERSION)"; \
 	major="$${current%%.*}"; \
 	new_version="$$((major + 1)).0.0"; \
 	echo "$$new_version" > VERSION; \
 	perl -pi -e "s/^version:.*/version: $$new_version/" .extension; \
-	$(GIT) add VERSION .extension; \
+	./scripts/header_version.sh --fix > /dev/null || exit 1; \
+	$(GIT) add VERSION .extension bin lib; \
 	$(GIT) commit -m "chore: bump version to v$$new_version"; \
 	echo -e "$(COLOR_GREEN)✓ Bumped and committed: $$current -> v$$new_version$(COLOR_RESET)"; \
 	echo "   Next: make tag"

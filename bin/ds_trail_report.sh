@@ -5,7 +5,7 @@
 # Script.....: ds_trail_report.sh
 # Author.....: Stefan Oehrli (oes) stefan.oehrli@oradba.ch
 # Date.......: 2026.08.23
-# Version....: v1.1.0
+# Version....: v1.4.0
 # Purpose....: Report audit trail state per Data Safe target, grouped by
 #              environment. Basis for releasing the next rollout wave.
 # License....: Apache License Version 2.0
@@ -83,12 +83,15 @@ Description:
     state, auto-purge, and the collected audit volume from the audit profile.
 
     Trail state combines the trail's lifecycle-state and its status:
-      COLLECTING / IDLE       collection is running
+      COLLECTING / STARTING / RESUMING
+                              collection is running or on the way
       NOT_STARTED             trail exists but was never started
       STOPPED                 collection was stopped
       NEEDS_ATTENTION         lifecycle-state NEEDS_ATTENTION/FAILED, or
                               status STOPPED_NEEDS_ATTN/STOPPED_FAILED
       NO_TRAIL                the target has no audit trail object at all
+    Any other state is counted as UNKNOWN in the summary and named in a
+    warning (Oracle removed IDLE, RECOVERING and RETRYING in Sep 2026).
 
 Options:
   Common:
@@ -401,6 +404,7 @@ build_rows() {
     ROWS_JSON=$(ds_build_trail_rows \
         "$TARGETS_PAYLOAD_JSON" "$TRAILS_ITEMS_JSON" "$PROFILES_ITEMS_JSON" \
         "$TAG_NAMESPACE" "$STATE_FILTER") || die "Failed to build report rows"
+    ds_warn_unknown_trail_states "$ROWS_JSON"
 
     return 0
 }
@@ -436,21 +440,21 @@ render_detail_table() {
 # Output..: Table to stdout
 # ------------------------------------------------------------------------------
 render_summary_table() {
-    printf '%-8s %8s %10s %12s %16s %9s %6s %10s\n' \
-        "ENV" "TARGETS" "COLLECTING" "NOT_STARTED" "NEEDS_ATTENTION" "NO_TRAIL" "OTHER" "VOLUME"
-    printf '%-8s %8s %10s %12s %16s %9s %6s %10s\n' \
+    printf '%-8s %8s %10s %12s %16s %9s %6s %8s %10s\n' \
+        "ENV" "TARGETS" "COLLECTING" "NOT_STARTED" "NEEDS_ATTENTION" "NO_TRAIL" "OTHER" "UNKNOWN" "VOLUME"
+    printf '%-8s %8s %10s %12s %16s %9s %6s %8s %10s\n' \
         "$(printf '%0.s-' {1..8})" "$(printf '%0.s-' {1..8})" \
         "$(printf '%0.s-' {1..10})" "$(printf '%0.s-' {1..12})" \
         "$(printf '%0.s-' {1..16})" "$(printf '%0.s-' {1..9})" \
-        "$(printf '%0.s-' {1..6})" "$(printf '%0.s-' {1..10})"
+        "$(printf '%0.s-' {1..6})" "$(printf '%0.s-' {1..8})" "$(printf '%0.s-' {1..10})"
 
-    local env total collecting not_started attention no_trail other volume
-    while IFS=$'\t' read -r env total collecting not_started attention no_trail other volume; do
+    local env total collecting not_started attention no_trail other unknown volume
+    while IFS=$'\t' read -r env total collecting not_started attention no_trail other unknown volume; do
         [[ -z "$env" ]] && continue
-        printf '%-8s %8s %10s %12s %16s %9s %6s %10s\n' \
-            "$env" "$total" "$collecting" "$not_started" "$attention" "$no_trail" "$other" \
+        printf '%-8s %8s %10s %12s %16s %9s %6s %8s %10s\n' \
+            "$env" "$total" "$collecting" "$not_started" "$attention" "$no_trail" "$other" "$unknown" \
             "$(ds_format_bytes "$volume")"
-    done < <(summary_json | jq -r '.[] | [.environment, .targets, .collecting, .not_started, .needs_attention, .no_trail, .other, .["volume-bytes"]] | @tsv')
+    done < <(summary_json | jq -r '.[] | [.environment, .targets, .collecting, .not_started, .needs_attention, .no_trail, .other, .unknown, .["volume-bytes"]] | @tsv')
 }
 
 # ------------------------------------------------------------------------------
@@ -491,10 +495,11 @@ render_report() {
             fi
             if [[ "$SUMMARY_MODE" != "none" ]]; then
                 [[ "$SUMMARY_MODE" == "both" ]] && printf '\n'
-                printf 'environment,targets,collecting,not_started,needs_attention,no_trail,other,volume-bytes\n'
+                # unknown is the last column: positional CSV readers keep working
+                printf 'environment,targets,collecting,not_started,needs_attention,no_trail,other,volume-bytes,unknown\n'
                 summary_json | jq -r '.[] | [.environment, .targets, .collecting, .not_started,
                                              .needs_attention, .no_trail, .other,
-                                             .["volume-bytes"]] | @csv'
+                                             .["volume-bytes"], .unknown] | @csv'
             fi
             ;;
         *)

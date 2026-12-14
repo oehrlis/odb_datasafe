@@ -5,7 +5,7 @@
 # Script.....: ds_find_untagged_targets.sh
 # Author.....: Stefan Oehrli (oes) stefan.oehrli@oradba.ch
 # Date.......: 2026.03.02
-# Version....: v0.19.1
+# Version....: v1.4.0
 # Purpose....: Find Data Safe target databases without tags in specified namespace
 # License....: Apache License Version 2.0
 # ------------------------------------------------------------------------------

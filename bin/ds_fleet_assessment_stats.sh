@@ -5,7 +5,7 @@
 # Script.....: ds_fleet_assessment_stats.sh
 # Author.....: Stefan Oehrli (oes) stefan.oehrli@oradba.ch
 # Date.......: 2026.11.24
-# Version....: v1.3.2
+# Version....: v1.4.0
 # Purpose....: Read-only fleet aggregates from Data Safe LATEST user and security
 #              assessments (counts, shares, medians - no identifiers on stdout)
 # License....: Apache License Version 2.0

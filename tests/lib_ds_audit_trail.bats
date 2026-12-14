@@ -4,7 +4,7 @@
 # ------------------------------------------------------------------------------
 # Test Suite.: lib_ds_audit_trail.bats
 # Author.....: Stefan Oehrli (oes) stefan.oehrli@oradba.ch
-# Date.......: 2026.08.23
+# Date.......: 2026.12.14
 # Purpose....: Test suite for the audit trail and audit profile helpers in
 #              lib/ds_lib.sh
 # License....: Apache License Version 2.0
@@ -58,10 +58,62 @@ setup() {
 
 @test "ds_trail_is_collecting covers every in-progress status" {
     local s
-    for s in COLLECTING STARTING RESUMING RECOVERING RETRYING IDLE; do
+    for s in COLLECTING STARTING RESUMING; do
         run ds_trail_is_collecting "$s"
         [ "$status" -eq 0 ]
     done
+}
+
+@test "ds_trail_is_collecting no longer accepts the removed IDLE, RECOVERING, RETRYING" {
+    local s
+    for s in IDLE RECOVERING RETRYING; do
+        run ds_trail_is_collecting "$s"
+        [ "$status" -ne 0 ]
+        run ds_trail_is_known_state "$s"
+        [ "$status" -ne 0 ]
+    done
+}
+
+@test "ds_trail_is_known_state: the bash list and trail_state_known in jq agree" {
+    local s jq_known
+    for s in ${DS_TRAIL_KNOWN_STATES} IDLE RECOVERING RETRYING UNKNOWN CREATING; do
+        jq_known=$(jq -rn --arg s "$s" "${DS_TRAIL_JQ_PRELUDE}"' trail_state_known($s)')
+        if ds_trail_is_known_state "$s"; then
+            [ "$jq_known" = "true" ]
+        else
+            [ "$jq_known" = "false" ]
+        fi
+    done
+    run ds_trail_is_known_state ""
+    [ "$status" -ne 0 ]
+    run ds_trail_is_known_state collecting
+    [ "$status" -eq 0 ]
+}
+
+@test "ds_trail_is_collecting and trail_is_collecting in jq agree" {
+    local s jq_coll
+    for s in ${DS_TRAIL_KNOWN_STATES} IDLE; do
+        jq_coll=$(jq -rn --arg s "$s" "${DS_TRAIL_JQ_PRELUDE}"' trail_is_collecting($s)')
+        if ds_trail_is_collecting "$s"; then
+            [ "$jq_coll" = "true" ]
+        else
+            [ "$jq_coll" = "false" ]
+        fi
+    done
+}
+
+@test "ds_warn_unknown_trail_states names each unknown state with its count" {
+    local rows
+    rows='[{"trail-state":"COLLECTING"},{"trail-state":"IDLE"},{"trail-state":"IDLE"},
+           {"trail-state":"RETRYING"},{"trail-state":"NO_TRAIL"},{"other":"x"}]'
+    run ds_warn_unknown_trail_states "$rows"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Unknown audit trail state(s): IDLE (2), RETRYING (1), UNKNOWN (1)"* ]]
+    run ds_warn_unknown_trail_states '[{"trail-state":"COLLECTING"},{"trail-state":"STOPPED"}]'
+    [ "$status" -eq 0 ]
+    [ -z "$output" ]
+    run ds_warn_unknown_trail_states '[{"effective-state":"RECOVERING"}]' effective-state
+    [[ "$output" == *"RECOVERING (1)"* ]]
 }
 
 @test "ds_trail_is_collecting is false for states that need action" {
@@ -184,6 +236,15 @@ setup() {
     [ "$(jq -r '.[-1].targets' <<< "$summary")" = "3" ]
     [ "$(jq -r '.[-1].["volume-bytes"]' <<< "$summary")" = "100" ]
     [ "$(jq -r '.[] | select(.environment=="prod") | .not_started' <<< "$summary")" = "1" ]
+}
+
+@test "ds_trail_summary_json counts unknown states apart from other" {
+    local rows summary
+    rows='[{"environment":"prod","trail-state":"IDLE","volume-bytes":0},
+           {"environment":"prod","trail-state":"STOPPED","volume-bytes":0},
+           {"environment":"prod","trail-state":"STARTING","volume-bytes":0}]'
+    summary=$(ds_trail_summary_json "$rows")
+    [ "$(jq -c '.[-1] | [.collecting, .other, .unknown]' <<< "$summary")" = "[1,1,1]" ]
 }
 
 @test "ds_trail_summary_json returns an empty array for no rows" {

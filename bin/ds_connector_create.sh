@@ -5,7 +5,7 @@
 # Script.....: ds_connector_create.sh
 # Author.....: Stefan Oehrli (oes) stefan.oehrli@oradba.ch
 # Date.......: 2026.03.03
-# Version....: v0.19.1
+# Version....: v1.4.0
 # Purpose....: Create a new Oracle Data Safe On-Premises Connector:
 #              1. Create the connector object in OCI Data Safe
 #              2. Generate a bundle key and download the installation bundle

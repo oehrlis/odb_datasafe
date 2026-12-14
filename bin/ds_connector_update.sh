@@ -5,7 +5,7 @@
 # Script.....: ds_connector_update.sh
 # Author.....: Stefan Oehrli (oes) stefan.oehrli@oradba.ch
 # Date.......: 2026.03.02
-# Version....: v0.19.1
+# Version....: v1.4.0
 # Purpose....: Automate Oracle Data Safe On-Premises Connector updates
 # Usage......: ds_connector_update.sh [OPTIONS]
 # License....: Apache License Version 2.0

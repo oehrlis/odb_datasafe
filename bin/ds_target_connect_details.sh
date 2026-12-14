@@ -5,7 +5,7 @@
 # Script.....: ds_target_connect_details.sh
 # Author.....: Stefan Oehrli (oes) stefan.oehrli@oradba.ch
 # Date.......: 2026.03.02
-# Version....: v0.19.1
+# Version....: v1.4.0
 # Purpose....: Display connection details for Oracle Data Safe target database.
 #              Shows target info, listener port, service name, connection strings,
 #              VM cluster hosts, and credentials.

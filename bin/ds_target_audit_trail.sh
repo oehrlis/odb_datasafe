@@ -5,7 +5,7 @@
 # Script.....: ds_target_audit_trail.sh
 # Author.....: Stefan Oehrli (oes) stefan.oehrli@oradba.ch
 # Date.......: 2026.03.02
-# Version....: v0.19.1
+# Version....: v1.4.0
 # Purpose....: Start Oracle Data Safe audit trails for target databases.
 #              Supports single/multiple targets by name/OCID, or compartment scan.
 # License....: Apache License Version 2.0
@@ -391,14 +391,18 @@ list_audit_trails() {
         else
             trail_state=$(ds_trail_effective_state "$raw_lifecycle" "$raw_status")
             case "${trail_state^^}" in
-                COLLECTING | IDLE | RECOVERING) note="ok" ;;
-                STARTING | RESUMING | RETRYING) note="starting" ;;
+                COLLECTING) note="ok" ;;
+                STARTING | RESUMING) note="starting" ;;
                 NOT_STARTED) note="not started" ;;
                 STOPPED | STOPPING) note="needs restart" ;;
-                INACTIVE) note="inactive" ;;
+                INACTIVE | UPDATING | ACTIVE) note="inactive" ;;
                 NEEDS_ATTENTION) note="needs attention" ;;
                 DELETING | DELETED) note="deleted" ;;
-                *) note="" ;;
+                *)
+                    note="unknown state"
+                    log_warn "Audit trail of ${target_name}: unknown state '${trail_state}'" \
+                        "(status '${raw_status}', lifecycle '${raw_lifecycle}') - not judged"
+                    ;;
             esac
         fi
 
@@ -516,6 +520,12 @@ start_audit_trails() {
             trail_state=$(ds_trail_effective_state "$trail_lifecycle" "$trail_status")
             if ds_trail_is_collecting "$trail_state"; then
                 log_info "Audit trail already ${trail_state} for: $target_name — skipping"
+                trail_skip=$((trail_skip + 1))
+                continue
+            fi
+            if ! ds_trail_is_known_state "$trail_state"; then
+                log_warn "Audit trail $trail_ocid for: $target_name has unknown state '${trail_state}'" \
+                    "(status '${trail_status}') - not started, check it by hand"
                 trail_skip=$((trail_skip + 1))
                 continue
             fi

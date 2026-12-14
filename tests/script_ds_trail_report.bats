@@ -230,3 +230,25 @@ report() {
         [ "$from_bash" = "$from_jq" ]
     done
 }
+
+# ---------------------------------------------------------------------------
+# Removed / unknown trail states (Oracle removed IDLE, RECOVERING, RETRYING)
+# ---------------------------------------------------------------------------
+
+@test "ds_trail_report.sh counts a removed state as unknown and names it" {
+    jq '.data.items[0].status = "IDLE"' "${TRAILS_FILE}" > "${TRAILS_FILE}.new"
+    mv "${TRAILS_FILE}.new" "${TRAILS_FILE}"
+    run "${BIN_DIR}/ds_trail_report.sh" --input-json "${TARGETS_FILE}" --trails-json "${TRAILS_FILE}" \
+        --profiles-json "${PROFILES_FILE}" -f csv --summary-only
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Unknown audit trail state(s): IDLE (1)"* ]]
+    [[ "$output" == *"environment,targets,collecting,not_started,needs_attention,no_trail,other,volume-bytes,unknown"* ]]
+    [[ "$output" == *'"TOTAL",4,0,1,1,1,0,'*',1'* ]]
+}
+
+@test "ds_trail_report.sh table shows an UNKNOWN column" {
+    run report --summary-only
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"OTHER  UNKNOWN"* ]]
+}
+
