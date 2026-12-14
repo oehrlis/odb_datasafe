@@ -5,7 +5,7 @@
 # Script.....: ds_target_register.sh
 # Author.....: Stefan Oehrli (oes) stefan.oehrli@oradba.ch
 # Date.......: 2026.03.02
-# Version....: v0.19.1
+# Version....: v1.4.0
 # Purpose....: Register a database as Oracle Data Safe target
 # License....: Apache License Version 2.0
 # ------------------------------------------------------------------------------

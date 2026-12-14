@@ -8,6 +8,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `scripts/header_version.sh`, `make check-header-version` (part of `make lint`) and `make sync-header-version`:
+  the `# Version....:` header of every script in `bin/` and `lib/` must name the `VERSION`. The
+  `version-bump-*` targets set it and commit it with `VERSION` and `.extension` (they refuse to run with
+  uncommitted changes in `bin/` or `lib/`). Tests: `tests/script_header_version.bats`
+
+### Changed
+
+- Script headers: the 39 `bin/` and `lib/` scripts name v1.4.0 (31 of them still said v0.19.1). Decision
+  (session, reversible): keep and sync the header version rather than drop it - the OraDBA header convention
+  names it, and the runtime version keeps coming from `.extension`
+
 ### Fixed
 
 - Audit trail states: Oracle removed the `status` values `IDLE`, `RECOVERING` and `RETRYING` (September 2026).
@@ -20,7 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   last CSV column so positional readers keep working), `ds_target_audit_trail.sh --list` marks it
   `unknown state` and the start path skips such a trail with a WARN instead of starting it.
   `ds_audit_trail_state.sh` uses the shared jq prelude instead of its own copy of the state logic.
-- README and `doc/index.md`: BATS test count 522 (was 496 / 414)
+- README and `doc/index.md`: BATS test count 529 (was 496 / 414)
 - Release asset `.sha256`: `scripts/build.sh` writes the checksum from inside `dist/`, so the file names the
   tarball without a path and `shasum -a 256 -c` works next to a downloaded asset (it held the absolute CI
   runner path up to 1.4.0). Test: `tests/template_helpers.bats`

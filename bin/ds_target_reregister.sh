@@ -5,7 +5,7 @@
 # Script.....: ds_target_reregister.sh
 # Author.....: Stefan Oehrli (oes) stefan.oehrli@oradba.ch
 # Date.......: 2026.05.05
-# Version....: v0.20.0
+# Version....: v1.4.0
 # Purpose....: Re-register a Data Safe target after a PDB move (new cluster/host/SID)
 # License....: Apache License Version 2.0
 # ------------------------------------------------------------------------------

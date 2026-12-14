@@ -5,7 +5,7 @@
 # Script.....: ds_audit_reconcile.sh
 # Author.....: Stefan Oehrli (oes) stefan.oehrli@oradba.ch
 # Date.......: 2026.08.23
-# Version....: v1.1.0
+# Version....: v1.4.0
 # Purpose....: Reconcile the desired and actual Data Safe audit state: tag
 #              targets, discover missing audit trails, start trails that were
 #              never started. Idempotent, dry-run by default.

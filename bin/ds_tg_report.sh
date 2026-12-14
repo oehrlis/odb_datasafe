@@ -5,7 +5,7 @@
 # Script.....: ds_tg_report.sh
 # Author.....: Stefan Oehrli (oes) stefan.oehrli@oradba.ch
 # Date.......: 2026.03.02
-# Version....: v0.19.1
+# Version....: v1.4.0
 # Purpose....: Generate reports for Oracle Data Safe targets and tags
 # License....: Apache License Version 2.0
 # ------------------------------------------------------------------------------

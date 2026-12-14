@@ -5,7 +5,7 @@
 # Script.....: ds_trail_report.sh
 # Author.....: Stefan Oehrli (oes) stefan.oehrli@oradba.ch
 # Date.......: 2026.08.23
-# Version....: v1.1.0
+# Version....: v1.4.0
 # Purpose....: Report audit trail state per Data Safe target, grouped by
 #              environment. Basis for releasing the next rollout wave.
 # License....: Apache License Version 2.0

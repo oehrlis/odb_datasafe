@@ -5,7 +5,7 @@
 # Script.....: ds_audit_trail_state.sh
 # Author.....: Stefan Oehrli (oes) stefan.oehrli@oradba.ch
 # Date.......: 2026.08.24
-# Version....: v1.1.1
+# Version....: v1.4.0
 # Purpose....: Report Data Safe audit trail states directly from the OCI
 #              audit-trail list API. Trail-centric view; no target join.
 #              Ideal for monitoring during or after a reconcile run.
