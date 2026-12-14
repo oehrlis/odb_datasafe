@@ -62,6 +62,7 @@ setup() {
 @test "ds_target_register.sh uses the shared derivation, --service stays an override" {
     run grep -n 'ds_derive_service_name' "${REPO_ROOT}/bin/ds_target_register.sh"
     [ "$status" -eq 0 ]
+    # shellcheck disable=SC2016  # literal $SERVICE_NAME is the grep pattern, not an expansion
     run grep -n 'if \[\[ -z "\$SERVICE_NAME" \]\]' "${REPO_ROOT}/bin/ds_target_register.sh"
     [ "$status" -eq 0 ]
 }
