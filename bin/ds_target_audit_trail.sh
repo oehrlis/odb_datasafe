@@ -492,10 +492,10 @@ start_audit_trails() {
             --compartment-id "$target_compartment" \
             --target-id "$target_ocid" \
             --all) || {
-            log_error "Failed to list audit trails for: $target_name"
-            failed_count=$((failed_count + 1))
-            continue
-        }
+                log_error "Failed to list audit trails for: $target_name"
+                failed_count=$((failed_count + 1))
+                continue
+            }
         # Extract id + lifecycle-state + status as TSV for each trail
         local trail_info
         trail_info=$(echo "$trails_json" | jq -r '(.data.items // .data)[]? | [.id, (."lifecycle-state" // ""), (.status // "")] | @tsv')

@@ -387,10 +387,10 @@ export_targets() {
         else
             details_json=$(oci_exec_ro data-safe target-database get \
                 --target-database-id "$target_id") || {
-                log_warn "Failed to get details for $display_name"
-                service_name="N/A"
-                listener_port="0"
-            }
+                    log_warn "Failed to get details for $display_name"
+                    service_name="N/A"
+                    listener_port="0"
+                }
 
             if [[ -n "$details_json" ]]; then
                 service_name=$(echo "$details_json" | jq -r '.data["database-details"]["service-name"] // "N/A"')

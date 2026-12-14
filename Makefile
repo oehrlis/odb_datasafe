@@ -231,7 +231,7 @@ format-check: ## Check if scripts are formatted correctly (diff only)
 	fi
 	@find scripts bin lib -name "*.sh" -type f | \
 		xargs $(SHFMT) -i 4 -bn -ci -sr -d || \
-		(echo -e "$(COLOR_RED)✗ Scripts need formatting. Run: make format$(COLOR_RESET)" && exit 1); \
+		{ echo -e "$(COLOR_RED)✗ Scripts need formatting. Run: make format$(COLOR_RESET)"; exit 1; }; \
 	echo -e "$(COLOR_GREEN)✓ All scripts properly formatted$(COLOR_RESET)"
 
 # ==============================================================================

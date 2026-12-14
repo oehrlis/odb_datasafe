@@ -563,9 +563,9 @@ validate_inputs() {
     [[ -n "$TARGET" ]] || die "Missing required option: --target"
 
     # Check at least one change is requested
-    if [[ -z "$NEW_CLUSTER" && -z "$NEW_HOST" && -z "$NEW_PDB" && -z "$NEW_SID" &&
-        -z "$NEW_PORT" && -z "$NEW_SERVICE" && -z "$NEW_DISPLAY_NAME" &&
-        -z "$NEW_DESCRIPTION" && "$FROM_OCI" == "false" ]]; then
+    if [[ -z "$NEW_CLUSTER" && -z "$NEW_HOST" && -z "$NEW_PDB" && -z "$NEW_SID"
+        && -z "$NEW_PORT" && -z "$NEW_SERVICE" && -z "$NEW_DISPLAY_NAME"
+        && -z "$NEW_DESCRIPTION" && "$FROM_OCI" == "false" ]]; then
         die "Nothing to update. Specify at least one of: --cluster, --host, --pdb, --sid, --port, --service, --from-oci, --display-name, --description"
     fi
 

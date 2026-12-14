@@ -734,18 +734,18 @@ resolve_sql_dir() {
     candidate_script_dir="$SCRIPT_DIR"
     candidate_parent_sql="${SCRIPT_DIR}/../sql"
 
-    if [[ -f "${candidate_script_dir}/${PREREQ_SQL}" &&
-        -f "${candidate_script_dir}/${USER_SQL}" &&
-        -f "${candidate_script_dir}/${GRANTS_SQL}" ]]; then
+    if [[ -f "${candidate_script_dir}/${PREREQ_SQL}"
+        && -f "${candidate_script_dir}/${USER_SQL}"
+        && -f "${candidate_script_dir}/${GRANTS_SQL}" ]]; then
         SQL_DIR="$candidate_script_dir"
         log_info "SQL source: external dir (script) ${SQL_DIR}"
         log_info "SQL files: prereq=${PREREQ_SQL} user=${USER_SQL} grants=${GRANTS_SQL}"
         return 0
     fi
 
-    if [[ -f "${candidate_parent_sql}/${PREREQ_SQL}" &&
-        -f "${candidate_parent_sql}/${USER_SQL}" &&
-        -f "${candidate_parent_sql}/${GRANTS_SQL}" ]]; then
+    if [[ -f "${candidate_parent_sql}/${PREREQ_SQL}"
+        && -f "${candidate_parent_sql}/${USER_SQL}"
+        && -f "${candidate_parent_sql}/${GRANTS_SQL}" ]]; then
         SQL_DIR="$candidate_parent_sql"
         log_info "SQL source: external dir (parent) ${SQL_DIR}"
         log_info "SQL files: prereq=${PREREQ_SQL} user=${USER_SQL} grants=${GRANTS_SQL}"
@@ -1140,8 +1140,8 @@ SQL
         if [[ -n "$out_text" ]]; then
             log_debug "sqlplus output: ${out_text}"
         fi
-        if [[ "$err_text" == *"ORA-00904"* || "$err_text" == *"ORA-00942"* ||
-            "$out_text" == *"ORA-00904"* || "$out_text" == *"ORA-00942"* ]]; then
+        if [[ "$err_text" == *"ORA-00904"* || "$err_text" == *"ORA-00942"*
+            || "$out_text" == *"ORA-00904"* || "$out_text" == *"ORA-00942"* ]]; then
             log_info "Legacy/non-CDB detected; no PDBs to process."
             return 0
         fi

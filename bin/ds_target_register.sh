@@ -1410,14 +1410,14 @@ register_target() {
     # Instead we poll ds_list_targets until the target reaches ACTIVE/FAILED state.
     oci_exec data-safe target-database create \
         --from-json "file://$json_file" > /dev/null || {
-        # The OCI status, code and message are logged by oci_exec
-        log_error "Registration failed"
-        local redacted_file="${json_file%.json}_redacted.json"
-        jq '.credentials.password = "****"' "$json_file" > "$redacted_file" 2> /dev/null || true
-        rm -f "$json_file"
-        log_warn "Redacted registration payload saved to: $redacted_file"
-        die "Target registration failed" 2
-    }
+            # The OCI status, code and message are logged by oci_exec
+            log_error "Registration failed"
+            local redacted_file="${json_file%.json}_redacted.json"
+            jq '.credentials.password = "****"' "$json_file" > "$redacted_file" 2> /dev/null || true
+            rm -f "$json_file"
+            log_warn "Redacted registration payload saved to: $redacted_file"
+            die "Target registration failed" 2
+        }
     rm -f "$json_file"
     # The existence check cached the list before the target existed
     ds_invalidate_target_cache

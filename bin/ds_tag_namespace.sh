@@ -329,7 +329,7 @@ ensure_tag() {
         else
             upd+=(--validator "$(validator_json "${want_val}")")
             what+=("validator $(jq -r 'if . == null then "free text" else "ENUM " + join(",") end' <<< "${have_val}")"
-            " -> $(jq -r 'if . == null then "free text" else "ENUM " + join(",") end' <<< "${want_val}")")
+                " -> $(jq -r 'if . == null then "free text" else "ENUM " + join(",") end' <<< "${want_val}")")
             if [[ "${have_val}" == "null" ]]; then
                 log_warn "${obj}: ENUM on a free-text key - existing values outside the list stay on resources"
             fi

@@ -214,9 +214,9 @@ oci_lookup_pdb_connection() {
     local pdbs_json
     pdbs_json=$(oci_exec_ro db pluggable-database list \
         --compartment-id "$compartment_ocid" --all 2> /dev/null) || {
-        log_debug "  PDB list call failed or returned empty"
-        return 1
-    }
+            log_debug "  PDB list call failed or returned empty"
+            return 1
+        }
 
     # Find PDB by name (exclude TERMINATED), extract pdb-default connection string
     local conn_str
@@ -576,9 +576,9 @@ _ds_get_target_list_cached() {
     cache_file=$(_ds_target_cache_file_path "$comp_ocid" "$lifecycle")
 
     # Reuse cache if compartment and lifecycle match and cache enabled
-    if [[ "${DS_TARGET_CACHE_TTL}" != "0" && -n "$_DS_TARGET_CACHE_JSON" &&
-        "$_DS_TARGET_CACHE_COMP_OCID" == "$comp_ocid" &&
-        "$_DS_TARGET_CACHE_LIFECYCLE" == "$lifecycle" ]]; then
+    if [[ "${DS_TARGET_CACHE_TTL}" != "0" && -n "$_DS_TARGET_CACHE_JSON"
+        && "$_DS_TARGET_CACHE_COMP_OCID" == "$comp_ocid"
+        && "$_DS_TARGET_CACHE_LIFECYCLE" == "$lifecycle" ]]; then
         log_debug "Using cached target list for compartment: $comp_ocid (lifecycle: ${lifecycle:-none}) [memory]"
         _DS_TARGET_CACHE_HIT=true
         printf '%s' "$_DS_TARGET_CACHE_JSON"
@@ -896,9 +896,9 @@ ds_is_cdb_root_target() {
         target_json=$(oci_exec_ro data-safe target-database get \
             --target-database-id "$target_ocid" \
             --query 'data' 2> /dev/null) || {
-            log_debug "Failed to get target details for tag check"
-            return 1
-        }
+                log_debug "Failed to get target details for tag check"
+                return 1
+            }
     fi
     local container_tag
     container_tag=$(printf '%s' "$target_json" | jq -r '."freeform-tags"."DBSec.Container" // ""')
