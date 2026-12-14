@@ -186,7 +186,8 @@ SECRET FILE SUPPORT:
 
 CONNECTION:
         --port PORT                     Listener port (default: 1521)
-        --service SERVICE               Service name (default: auto-derived from PDB/SID)
+        --service SERVICE               Service name (default: auto-derived from SERVICE_TEMPLATE /
+                                        ROOT_SERVICE_TEMPLATE, as ds_target_update_service.sh)
         --ds-user USER                  Data Safe user (default: DS_ADMIN)
         --connector-compartment COMP    Compartment to search for connector (default: same as -c)
 
@@ -1074,10 +1075,14 @@ validate_inputs() {
 
     # Derive service name if not provided
     if [[ -z "$SERVICE_NAME" ]]; then
-        if [[ "$RUN_ROOT" == "true" ]]; then
+        # Same SERVICE_TEMPLATE / ROOT_SERVICE_TEMPLATE logic as ds_target_update_service.sh
+        local tmpl_cluster=""
+        if [[ -n "$CLUSTER" ]] && ! is_ocid "$CLUSTER"; then
+            tmpl_cluster="$CLUSTER"
+        fi
+        if ! SERVICE_NAME=$(ds_derive_service_name "$RUN_ROOT" "$tmpl_cluster" "$SID" "$PDB"); then
+            # Root target without ROOT_SERVICE_TEMPLATE: keep the SID
             SERVICE_NAME="${SID}"
-        else
-            SERVICE_NAME="${PDB}"
         fi
         log_info "Auto-derived service name: $SERVICE_NAME"
     fi
@@ -1410,14 +1415,14 @@ register_target() {
     # Instead we poll ds_list_targets until the target reaches ACTIVE/FAILED state.
     oci_exec data-safe target-database create \
         --from-json "file://$json_file" > /dev/null || {
-        # The OCI status, code and message are logged by oci_exec
-        log_error "Registration failed"
-        local redacted_file="${json_file%.json}_redacted.json"
-        jq '.credentials.password = "****"' "$json_file" > "$redacted_file" 2> /dev/null || true
-        rm -f "$json_file"
-        log_warn "Redacted registration payload saved to: $redacted_file"
-        die "Target registration failed" 2
-    }
+            # The OCI status, code and message are logged by oci_exec
+            log_error "Registration failed"
+            local redacted_file="${json_file%.json}_redacted.json"
+            jq '.credentials.password = "****"' "$json_file" > "$redacted_file" 2> /dev/null || true
+            rm -f "$json_file"
+            log_warn "Redacted registration payload saved to: $redacted_file"
+            die "Target registration failed" 2
+        }
     rm -f "$json_file"
     # The existence check cached the list before the target existed
     ds_invalidate_target_cache

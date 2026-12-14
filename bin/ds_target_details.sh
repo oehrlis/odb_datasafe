@@ -342,9 +342,9 @@ collect_target_details() {
     local target_json
     target_json=$(oci_exec data-safe target-database get \
         --target-database-id "$target_ocid") || {
-        log_error "Failed to get details for $target_name"
-        return 1
-    }
+            log_error "Failed to get details for $target_name"
+            return 1
+        }
 
     # Extract fields
     local data

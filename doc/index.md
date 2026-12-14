@@ -17,7 +17,7 @@ The `odb_datasafe` extension provides a complete framework for working with Orac
 - **Tag-based Filtering** - Scope any bulk operation by OCI freeform or defined tags
 - **Audit Reconcile** - Close the gap between desired and actual audit state in
   controlled waves, and report the trail state per environment
-- **Comprehensive Testing** - BATS test suite with 529 tests
+- **Comprehensive Testing** - BATS test suite with 541 tests
 
 ## Documentation
 
@@ -146,7 +146,7 @@ odb_datasafe/
 ├── bin/           # 30 executable scripts
 ├── lib/           # Library framework (ds_lib.sh, common.sh, oci_helpers.sh)
 ├── doc/           # Documentation (this directory)
-├── tests/         # BATS test suite (529 tests)
+├── tests/         # BATS test suite (541 tests)
 ├── etc/           # Configuration examples
 ├── sql/           # SQL queries
 ├── VERSION        # Current version

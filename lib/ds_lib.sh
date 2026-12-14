@@ -214,9 +214,9 @@ oci_lookup_pdb_connection() {
     local pdbs_json
     pdbs_json=$(oci_exec_ro db pluggable-database list \
         --compartment-id "$compartment_ocid" --all 2> /dev/null) || {
-        log_debug "  PDB list call failed or returned empty"
-        return 1
-    }
+            log_debug "  PDB list call failed or returned empty"
+            return 1
+        }
 
     # Find PDB by name (exclude TERMINATED), extract pdb-default connection string
     local conn_str
@@ -576,9 +576,9 @@ _ds_get_target_list_cached() {
     cache_file=$(_ds_target_cache_file_path "$comp_ocid" "$lifecycle")
 
     # Reuse cache if compartment and lifecycle match and cache enabled
-    if [[ "${DS_TARGET_CACHE_TTL}" != "0" && -n "$_DS_TARGET_CACHE_JSON" &&
-        "$_DS_TARGET_CACHE_COMP_OCID" == "$comp_ocid" &&
-        "$_DS_TARGET_CACHE_LIFECYCLE" == "$lifecycle" ]]; then
+    if [[ "${DS_TARGET_CACHE_TTL}" != "0" && -n "$_DS_TARGET_CACHE_JSON"
+        && "$_DS_TARGET_CACHE_COMP_OCID" == "$comp_ocid"
+        && "$_DS_TARGET_CACHE_LIFECYCLE" == "$lifecycle" ]]; then
         log_debug "Using cached target list for compartment: $comp_ocid (lifecycle: ${lifecycle:-none}) [memory]"
         _DS_TARGET_CACHE_HIT=true
         printf '%s' "$_DS_TARGET_CACHE_JSON"
@@ -896,9 +896,9 @@ ds_is_cdb_root_target() {
         target_json=$(oci_exec_ro data-safe target-database get \
             --target-database-id "$target_ocid" \
             --query 'data' 2> /dev/null) || {
-            log_debug "Failed to get target details for tag check"
-            return 1
-        }
+                log_debug "Failed to get target details for tag check"
+                return 1
+            }
     fi
     local container_tag
     container_tag=$(printf '%s' "$target_json" | jq -r '."freeform-tags"."DBSec.Container" // ""')
@@ -2190,6 +2190,69 @@ ds_trail_summary_json() {
         | ($all | group_by(.environment) | map(agg(.[0].environment; .)))
           + (if ($all | length) > 0 then [agg("TOTAL"; $all)] else [] end)
     ' <<< "$rows_json"
+}
+
+# ------------------------------------------------------------------------------
+# Function: ds_expand_service_template
+# Purpose.: Expand a service name template from explicit name components
+# Args....: $1 - Template string (e.g. "{pdb}_exa.{domain}")
+#           $2 - Domain
+#           $3 - Cluster name (may be empty)
+#           $4 - CDB / SID name (may be empty)
+#           $5 - PDB name (may be empty)
+# Output..: Expanded service name to stdout
+# Placeholders: {pdb} {cdb} {cluster} {sid} (lower) / upper-case variants,
+#               {domain}; {sid} is an alias for {cdb}
+# ------------------------------------------------------------------------------
+ds_expand_service_template() {
+    local result="$1"
+    local domain="$2"
+    local cluster="${3:-}"
+    local cdb="${4:-}"
+    local pdb="${5:-}"
+
+    result="${result//\{pdb\}/${pdb,,}}"
+    result="${result//\{PDB\}/${pdb^^}}"
+    result="${result//\{cdb\}/${cdb,,}}"
+    result="${result//\{CDB\}/${cdb^^}}"
+    result="${result//\{cluster\}/${cluster,,}}"
+    result="${result//\{CLUSTER\}/${cluster^^}}"
+    result="${result//\{domain\}/$domain}"
+    result="${result//\{sid\}/${cdb,,}}"
+    result="${result//\{SID\}/${cdb^^}}"
+
+    printf '%s' "$result"
+}
+
+# ------------------------------------------------------------------------------
+# Function: ds_derive_service_name
+# Purpose.: Derive the default service name from SERVICE_TEMPLATE (non-root) or
+#           ROOT_SERVICE_TEMPLATE (CDB root); shared by register and update_service
+# Args....: $1 - "true" for a CDB root target, anything else for a PDB
+#           $2 - Cluster name (may be empty)
+#           $3 - CDB / SID name
+#           $4 - PDB name
+# Config..: DB_DOMAIN (default oradba.ch), SERVICE_TEMPLATE (default
+#           {pdb}_exa.{domain}), ROOT_SERVICE_TEMPLATE (default empty)
+# Returns.: 0 on success, 1 for a root target without ROOT_SERVICE_TEMPLATE
+# Output..: Service name to stdout
+# ------------------------------------------------------------------------------
+ds_derive_service_name() {
+    local is_root="$1"
+    local cluster="${2:-}"
+    local cdb="${3:-}"
+    local pdb="${4:-}"
+    local domain="${DB_DOMAIN:-oradba.ch}"
+    local template
+
+    if [[ "$is_root" == "true" ]]; then
+        template="${ROOT_SERVICE_TEMPLATE:-}"
+        [[ -n "$template" ]] || return 1
+    else
+        local default_template='{pdb}_exa.{domain}'
+        template="${SERVICE_TEMPLATE:-$default_template}"
+    fi
+    ds_expand_service_template "$template" "$domain" "$cluster" "$cdb" "$pdb"
 }
 
 readonly DS_LIB_SH_LOADED=1

@@ -271,9 +271,9 @@ display_connection_details() {
     target_data=$(oci_exec_ro data-safe target-database get \
         --target-database-id "$target_ocid" \
         --query 'data') || {
-        log_error "Failed to fetch target details"
-        return 1
-    }
+            log_error "Failed to fetch target details"
+            return 1
+        }
 
     # Extract connection details
     local target_id target_status target_comp_ocid target_comp_name

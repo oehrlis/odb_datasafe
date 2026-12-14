@@ -778,10 +778,10 @@ oci_get_compartment_name() {
             --tenancy-id "$ocid" \
             --query 'data.name' \
             --raw-output 2> /dev/null) || {
-            log_debug "Failed to resolve tenancy name, using OCID"
-            echo "$ocid"
-            return 0
-        }
+                log_debug "Failed to resolve tenancy name, using OCID"
+                echo "$ocid"
+                return 0
+            }
         echo "$result"
     else
         # It's a compartment OCID

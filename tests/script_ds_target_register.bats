@@ -114,6 +114,8 @@ EOF
 
 @test "ds_target_register: --type compute dry-run builds INSTALLED_DATABASE / ORACLE_CLOUD payload" {
     _fake_oci_setup
+    unset SERVICE_TEMPLATE ROOT_SERVICE_TEMPLATE
+    export DB_DOMAIN=oradba.ch
     run --separate-stderr "${BIN_DIR}/ds_target_register.sh" --type compute \
         -H demovm.sub.vcn.oraclevcn.com --sid CDB19 --pdb PDB1 --instance-id "$INST" \
         --host-ip 10.0.1.10 -c "$COMP" --connector demo-conn -P secret123 --dry-run
@@ -123,7 +125,7 @@ EOF
     [ "$(jq -r '.databaseDetails.instanceId' <<< "$output")" = "$INST" ]
     [ "$(jq -c '.databaseDetails.ipAddresses' <<< "$output")" = '["10.0.1.10"]' ]
     [ "$(jq -r '.databaseDetails.listenerPort' <<< "$output")" = "1521" ]
-    [ "$(jq -r '.databaseDetails.serviceName' <<< "$output")" = "PDB1" ]
+    [ "$(jq -r '.databaseDetails.serviceName' <<< "$output")" = "pdb1_exa.oradba.ch" ]
     [ "$(jq -r '.databaseDetails | has("vmClusterId")' <<< "$output")" = "false" ]
     [ "$(jq -r '.connectionOption.connectionType' <<< "$output")" = "ONPREM_CONNECTOR" ]
     [ "$(jq -r '.connectionOption.onPremConnectorId' <<< "$output")" = "ocid1.datasafeonpremconnector.oc1..conn" ]
@@ -136,6 +138,26 @@ EOF
     grep -q 'on-prem-connector list' "${OCI_LOG}"
     run grep -Eq 'db-node|vm-cluster|pluggable-database|(^| )db database list|resource-query|search' "${OCI_LOG}"
     [ "$status" -ne 0 ]
+}
+
+@test "ds_target_register: service name follows SERVICE_TEMPLATE (#25)" {
+    _fake_oci_setup
+    export SERVICE_TEMPLATE='{PDB}.{domain}' DB_DOMAIN=example.org
+    run --separate-stderr "${BIN_DIR}/ds_target_register.sh" --type compute \
+        -H demovm.sub.vcn.oraclevcn.com --sid CDB19 --pdb PDB1 --instance-id "$INST" \
+        --host-ip 10.0.1.10 -c "$COMP" --connector demo-conn -P secret123 --dry-run
+    [ "$status" -eq 0 ]
+    [ "$(jq -r '.databaseDetails.serviceName' <<< "$output")" = "PDB1.example.org" ]
+}
+
+@test "ds_target_register: explicit --service overrides SERVICE_TEMPLATE (#25)" {
+    _fake_oci_setup
+    export SERVICE_TEMPLATE='{PDB}.{domain}' DB_DOMAIN=example.org
+    run --separate-stderr "${BIN_DIR}/ds_target_register.sh" --type compute \
+        -H demovm.sub.vcn.oraclevcn.com --sid CDB19 --pdb PDB1 --instance-id "$INST" \
+        --host-ip 10.0.1.10 -c "$COMP" --connector demo-conn -P secret123 --service my_svc --dry-run
+    [ "$status" -eq 0 ]
+    [ "$(jq -r '.databaseDetails.serviceName' <<< "$output")" = "my_svc" ]
 }
 
 @test "ds_target_register: --type onprem dry-run builds ON_PREMISES payload without instanceId" {

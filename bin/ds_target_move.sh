@@ -500,9 +500,9 @@ move_audit_trails() {
     trails_json=$(oci_exec_ro data-safe audit-trail list \
         --target-database-id "${target_ocid}" \
         --all 2> /dev/null) || {
-        log_debug "  No audit trails found for ${target_name}"
-        return 0
-    }
+            log_debug "  No audit trails found for ${target_name}"
+            return 0
+        }
 
     local trail_ocids
     trail_ocids="$(echo "${trails_json}" | jq -r '.data[]?.id // empty')"
@@ -546,9 +546,9 @@ move_assessments() {
     assessments_json=$(oci_exec_ro data-safe security-assessment list \
         --target-database-id "${target_ocid}" \
         --all 2> /dev/null) || {
-        log_debug "  No assessments found for ${target_name}"
-        return 0
-    }
+            log_debug "  No assessments found for ${target_name}"
+            return 0
+        }
 
     local assessment_ocids
     assessment_ocids="$(echo "${assessments_json}" | jq -r '.data[]?.id // empty')"
@@ -592,9 +592,9 @@ move_security_policies() {
     policies_json=$(oci_exec_ro data-safe security-policy list \
         --target-database-id "${target_ocid}" \
         --all 2> /dev/null) || {
-        log_debug "  No security policies found for ${target_name}"
-        return 0
-    }
+            log_debug "  No security policies found for ${target_name}"
+            return 0
+        }
 
     local policy_ocids
     policy_ocids="$(echo "${policies_json}" | jq -r '.data[]?.id // empty')"

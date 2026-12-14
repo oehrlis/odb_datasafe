@@ -494,18 +494,7 @@ apply_service_template() {
     parsed=$(parse_target_display_name "$display_name")
     IFS='|' read -r cluster cdb pdb <<< "$parsed"
 
-    local result="$template"
-    result="${result//\{pdb\}/${pdb,,}}"
-    result="${result//\{PDB\}/${pdb^^}}"
-    result="${result//\{cdb\}/${cdb,,}}"
-    result="${result//\{CDB\}/${cdb^^}}"
-    result="${result//\{cluster\}/${cluster,,}}"
-    result="${result//\{CLUSTER\}/${cluster^^}}"
-    result="${result//\{domain\}/$domain}"
-    result="${result//\{sid\}/${cdb,,}}"
-    result="${result//\{SID\}/${cdb^^}}"
-
-    printf '%s' "$result"
+    ds_expand_service_template "$template" "$domain" "$cluster" "$cdb" "$pdb"
 }
 
 # ------------------------------------------------------------------------------
