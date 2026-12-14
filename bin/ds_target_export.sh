@@ -35,7 +35,8 @@
 
 # Script identification
 SCRIPT_NAME="ds_target_export"
-SCRIPT_VERSION="$(grep '^version:' "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../.extension" 2> /dev/null | awk '{print $2}' | tr -d '\n' || echo '0.19.1')"
+SCRIPT_VERSION="$(awk '/^version:/ {print $2; exit}' "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../.extension" 2> /dev/null || true)"
+SCRIPT_VERSION="${SCRIPT_VERSION:-unknown}"
 
 # Bootstrap - locate library files
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

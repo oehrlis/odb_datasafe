@@ -25,7 +25,8 @@ readonly SCRIPT_DIR
 SCRIPT_PATH="${SCRIPT_DIR}/${SCRIPT_NAME}"
 readonly SCRIPT_PATH
 
-SCRIPT_VERSION="0.19.0"
+SCRIPT_VERSION="$(awk '/^version:/ {print $2; exit}' "${SCRIPT_DIR}/../.extension" 2> /dev/null || true)"
+SCRIPT_VERSION="${SCRIPT_VERSION:-unknown}"
 readonly SCRIPT_VERSION
 
 # =============================================================================
