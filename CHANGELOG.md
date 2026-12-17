@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Public-readiness: `SECURITY.md`, `CONTRIBUTING.md`, a "not an Oracle product, no Oracle support" notice, a
+  5-minute start and a read/write table of all scripts in `README.md`
+
 - `scripts/header_version.sh`, `make check-header-version` (part of `make lint`) and `make sync-header-version`:
   the `# Version....:` header of every script in `bin/` and `lib/` must name the `VERSION`. The
   `version-bump-*` targets set it and commit it with `VERSION` and `.extension` (they refuse to run with
@@ -17,9 +20,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `LICENSE`: complete Apache-2.0 text (the file held only the short notice, GitHub could not detect the license).
+  `README.md` and `doc/index.md` name v1.4.0 as latest release (both still said v0.20.4)
 - Script headers: the 39 `bin/` and `lib/` scripts name v1.4.0 (31 of them still said v0.19.1). Decision
   (session, reversible): keep and sync the header version rather than drop it - the OraDBA header convention
   names it, and the runtime version keeps coming from `.extension`
+
+### Removed
+
+- `tasks/` and `doc/review/` (framework review v0.20.4 -> v1.0.0, 21 files) leave the tree and are gitignored;
+  work notes live in the private worknotes repo. Last commit with content: `908b39f`
+  (`git show 908b39f:doc/review/REVIEW.md`)
 
 ### Fixed
 
