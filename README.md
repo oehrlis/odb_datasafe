@@ -1,8 +1,67 @@
 # OraDBA Data Safe Extension (odb_datasafe)
 
 **Version:** see [`VERSION`](VERSION) and [`doc/release_notes/`](doc/release_notes/)  
-**Latest Release:** [`v0.20.4`](doc/release_notes/v0.20.4.md)  
+**Latest Release:** [`v1.4.0`](https://github.com/oehrlis/odb_datasafe/releases/latest) - see the
+[CHANGELOG](CHANGELOG.md)  
+**License:** [Apache-2.0](LICENSE)  
 **Purpose:** Simplified OCI Data Safe target and connector management
+
+> **Not an Oracle product.** `odb_datasafe` is an independent open-source project. It is not developed, endorsed
+> or supported by Oracle. Oracle provides no support for it - use the GitHub issues of this repository.
+> Oracle, OCI and Data Safe are trademarks of Oracle and/or its affiliates.
+
+## 5-Minute Start
+
+Read-only first run against a Data Safe tenancy. Needs `oci` (OCI CLI), `jq` and Bash 4+.
+
+1. **OCI CLI profile.** Run `oci setup config` (or reuse `~/.oci/config`) and check it with
+   `oci iam region list --profile DEFAULT`. Another profile: `export OCI_CLI_PROFILE=<name>`.
+2. **IAM policy.** The user needs at least read access to Data Safe. The auditor policy in
+   [`doc/oci-iam-policies.md`](doc/oci-iam-policies.md) is enough for all read-only scripts; write scripts need
+   the operation, service or admin policy of the same document.
+3. **Get the scripts.** Clone the repository or unpack the release tarball, then load the environment:
+
+   ```bash
+   git clone https://github.com/oehrlis/odb_datasafe.git && cd odb_datasafe
+   source bin/datasafe_env.sh
+   ```
+
+4. **First call.** Compartment OCID or name of the targets, read-only:
+
+   ```bash
+   ./bin/ds_target_list.sh -c <compartment-ocid-or-name>
+   ```
+
+   Set `DS_ROOT_COMP` once to drop the `-c`. More on OraDBA integration and configuration:
+   [`doc/standalone_usage.md`](doc/standalone_usage.md), [`etc/datasafe.conf.example`](etc/datasafe.conf.example).
+
+## Read-only vs. changing scripts
+
+Scripts that change something offer a preview: either dry-run by default (change only with `--apply`) or an
+explicit `--dry-run` (`-n`). Run `--dry-run` first.
+
+<!-- markdownlint-disable MD013 MD060 -->
+
+| Script | Effect | Safety |
+|---|---|---|
+| `ds_target_list.sh`, `ds_target_details.sh`, `ds_target_export.sh`, `ds_target_connect_details.sh` | read | - |
+| `ds_target_list_connector.sh`, `ds_target_connector_summary.sh` | read | - |
+| `ds_audit_trail_state.sh`, `ds_trail_report.sh`, `ds_tg_report.sh` | read | - |
+| `ds_fleet_assessment_stats.sh`, `ds_find_untagged_targets.sh` | read | - |
+| `ds_version.sh`, `odb_datasafe_help.sh`, `datasafe_help.sh`, `datasafe_env.sh` | local only | - |
+| `ds_audit_reconcile.sh` | write (tags, audit trails) | dry-run by default, `--apply`, `--limit N` per run |
+| `ds_tag_namespace.sh` | write (defined-tag namespace) | dry-run by default, `--apply` |
+| `ds_target_update_tags.sh`, `ds_target_update_service.sh`, `ds_target_update_credentials.sh` | write (target) | dry-run by default, `--apply` |
+| `ds_target_reregister.sh`, `ds_target_activate.sh`, `ds_target_update_connector.sh` | write (target) | dry-run by default, `--apply` |
+| `ds_target_register.sh`, `ds_target_refresh.sh` | write (target) | `--dry-run` |
+| `ds_target_audit_trail.sh` | write (starts audit trails) | `--dry-run` |
+| `ds_target_move.sh` | write (target, dependencies) | `--dry-run` |
+| `ds_target_delete.sh` | **delete** (target and dependencies) | `--dry-run`, confirmation prompt unless `--force` |
+| `ds_connector_create.sh`, `ds_connector_update.sh` | write (connector, local home) | `--dry-run` |
+| `ds_connector_register_oradba.sh`, `ds_database_prereqs.sh` | write (local config / database prereqs) | `--dry-run` |
+| `install_datasafe_service.sh`, `uninstall_all_datasafe_services.sh` | write (local systemd, root) | `--dry-run` |
+
+<!-- markdownlint-restore -->
 
 ## Overview
 
@@ -244,7 +303,9 @@ make test-verbose
 **Author:** Stefan Oehrli (oes)  
 **Email:** stefan.oehrli(at)oradba.ch
 
-For issues, feature requests, or contributions, please contact the maintainer.
+Issues and feature requests: [GitHub issues](https://github.com/oehrlis/odb_datasafe/issues).
+Contributions: see [CONTRIBUTING.md](CONTRIBUTING.md). Vulnerabilities: see [SECURITY.md](SECURITY.md).
+This is a community project, not an Oracle product - Oracle does not support it.
 
 ---
 

@@ -4,7 +4,9 @@ Oracle Data Safe management extension for OraDBA - comprehensive tools for manag
 OCI Data Safe targets, connectors, and operations.
 
 Current version: see [`../VERSION`](../VERSION) | [Release Notes](release_notes/)
-Latest release: [v0.20.4](release_notes/v0.20.4.md)
+Latest release: [v1.4.0](https://github.com/oehrlis/odb_datasafe/releases/latest) | [CHANGELOG](../CHANGELOG.md)
+
+> Not an Oracle product, no Oracle support. Independent open-source project (Apache-2.0).
 
 ## Overview
 

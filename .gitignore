@@ -68,3 +68,9 @@ log/*.json
 .github/copilot-instructions.md
 .claude/worktrees/
 .claude/settings.json
+
+# Work notes live in the private worknotes repo (symlink), not here
+tasks
+doc/review/
+CLAUDE.local.md
+.claude/aitk.toml
