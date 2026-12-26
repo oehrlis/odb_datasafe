@@ -272,6 +272,98 @@ ds_audit_reconcile.sh --compartment-id ocid1.compartment.oc1..prod
 ds_audit_reconcile.sh --compartment-id ocid1.compartment.oc1..prod --apply --limit 50
 ```
 
+### Example Output
+
+All names, OCIDs and numbers below are invented.
+
+`ds_trail_report.sh` - trail state per target and a summary per environment:
+
+```text
+Data Safe Audit Trail Report
+Generated: 2026-12-26T08:00:00Z
+Targets: 5
+
+TARGET                                       ENV    TYPE     TRAIL STATE      AUTO-PURGE     VOLUME
+-------------------------------------------- ------ -------- ---------------- ---------- ----------
+dbc1_DB19A_CDBROOT                           prod   cdbroot  NOT_STARTED      no                 0B
+dbc1_DB19A_PDB1                              prod   pdb      COLLECTING       yes             1.0GB
+dbc3_DB23C_PDB1                              prod   pdb      NOT_STARTED      no                 0B
+dbq1_QS01_PDB1                               qs     pdb      NEEDS_ATTENTION  yes           500.0MB
+dbc2_DB21B_PDB9                              undef  pdb      NO_TRAIL         -                  0B
+
+Summary by environment
+ENV       TARGETS COLLECTING  NOT_STARTED  NEEDS_ATTENTION  NO_TRAIL  OTHER  UNKNOWN     VOLUME
+-------- -------- ---------- ------------ ---------------- --------- ------ -------- ----------
+prod            3          1            2                0         0      0        0      1.0GB
+qs              1          0            0                1         0      0        0    500.0MB
+undef           1          0            0                0         1      0        0         0B
+TOTAL           5          1            2                1         1      0        0      1.4GB
+```
+
+`ds_audit_reconcile.sh` - dry-run report (nothing is changed without `--apply`):
+
+```text
+Data Safe Audit Reconcile Report
+Generated: 2026-12-26T08:00:00Z
+Mode: DRY-RUN (no changes made)
+Limit: unlimited
+Start time: now
+Auto-purge: true
+Targets in scope: 5
+
+Already correct
+  Tagged and collecting: 1
+
+Step 2 - Tagging
+  Missing DBSec.ContainerStage: 1
+    dbc2_DB21B_PDB9  [undef/pdb]  NO_TRAIL
+  Tagged in this run: 0
+  Failed: 0
+  Deferred by --limit: 0
+
+Step 3 - Trail discovery
+  Targets without a trail object: 1
+    dbc2_DB21B_PDB9  [undef/pdb]  NO_TRAIL
+  Discovery requested: 0
+  Failed: 0
+  Deferred by --limit: 0
+
+Step 4 - Trail start
+  Trails NOT_STARTED: 2
+    dbc1_DB19A_CDBROOT  [prod/cdbroot]  NOT_STARTED
+    dbc3_DB23C_PDB1  [prod/pdb]  NOT_STARTED
+  Started in this run: 0
+  Failed: 0
+  Deferred by --limit: 0
+
+Step 5 - Needs manual attention
+  Trails NEEDS_ATTENTION: 1
+    dbq1_QS01_PDB1  [qs/pdb]  NEEDS_ATTENTION
+  No trail and no audit profile: 0
+  Other non-collecting states: 0
+
+Summary
+  Changes made: 0
+  Changes failed: 0
+  Deferred to the next run: 0
+  Needs manual attention: 1
+
+Dry-run: nothing was changed. Re-run with --apply to execute.
+```
+
+### OCI Console Links
+
+`--console-links` (or `DS_CONSOLE_LINKS=true`) adds the OCI Console link of each target to the output of
+`ds_trail_report.sh`, `ds_audit_trail_state.sh`, `ds_audit_reconcile.sh`, `ds_target_audit_trail.sh --list`,
+`ds_target_details.sh`, `ds_target_list.sh --mode details` and `ds_tg_report.sh -r tags`. In CSV the link is
+the last column `console-url`, in JSON a field `console-url`. The region comes from the OCID, then from
+`--oci-region`. A resource type the library does not know gets no link instead of a guessed one.
+
+```text
+dbc2_DB21B_PDB9  [undef/pdb]  NO_TRAIL
+  https://cloud.oracle.com/data-safe/target-databases/ocid1.datasafetargetdatabase.oc1.eu-zurich-1.exampleaaa3?region=eu-zurich-1
+```
+
 ### Advanced Operations
 
 ```bash
