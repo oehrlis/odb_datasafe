@@ -83,6 +83,7 @@ Options:
     -v, --verbose                   Enable verbose output
     -d, --debug                     Enable debug output
         --log-file FILE             Log to file
+        --console-links             Add the OCI Console link per target in --list (env: DS_CONSOLE_LINKS=true)
 
   OCI:
         --oci-profile PROFILE       OCI CLI profile (default: ${OCI_CLI_PROFILE:-DEFAULT})
@@ -414,34 +415,53 @@ list_audit_trails() {
         json)
             printf '[\n'
             local sep=""
-            local name ocid state nte
+            local name ocid state nte url
             for row in "${rows[@]}"; do
                 IFS='|' read -r name ocid state nte <<< "$row"
-                printf '%s  {"target":"%s","target-id":"%s","trail-state":"%s","note":"%s"}\n' \
-                    "$sep" "$name" "$ocid" "$state" "$nte"
+                local url_json=""
+                url=$(console_link_for "$ocid")
+                [[ -n "$url" ]] && url_json=$(printf ',"console-url":"%s"' "$url")
+                printf '%s  {"target":"%s","target-id":"%s","trail-state":"%s","note":"%s"%s}\n' \
+                    "$sep" "$name" "$ocid" "$state" "$nte" "$url_json"
                 sep=","
             done
             printf ']\n'
             ;;
         csv)
-            printf 'target,target-id,trail-state,note\n'
-            local name ocid state nte
+            # console-url is appended last and only with --console-links
+            local name ocid state nte url url_head="" links=false
+            if console_links_enabled; then
+                url_head=",console-url"
+                links=true
+            fi
+            printf 'target,target-id,trail-state,note%s\n' "$url_head"
             for row in "${rows[@]}"; do
                 IFS='|' read -r name ocid state nte <<< "$row"
-                printf '%s,%s,%s,%s\n' "$name" "$ocid" "$state" "$nte"
+                printf '%s,%s,%s,%s' "$name" "$ocid" "$state" "$nte"
+                if [[ "$links" == "true" ]]; then
+                    printf ',%s' "$(console_link_for "$ocid")"
+                fi
+                printf '\n'
             done
             ;;
         *)
             # shellcheck disable=SC2183  # printf repeating format is intentional
-            printf '%-44s %-16s %s\n' "TARGET" "TRAIL STATE" "NOTE"
+            local name ocid state nte url links=false
+            console_links_enabled && links=true
+            printf '%-44s %-16s %-20s' "TARGET" "TRAIL STATE" "NOTE"
+            [[ "$links" == "true" ]] && printf ' %s' "CONSOLE"
+            printf '\n'
             printf '%-44s %-16s %s\n' \
                 "$(printf '%0.s-' {1..44})" \
                 "$(printf '%0.s-' {1..16})" \
                 "$(printf '%0.s-' {1..20})"
-            local name ocid state nte
             for row in "${rows[@]}"; do
                 IFS='|' read -r name ocid state nte <<< "$row"
-                printf '%-44s %-16s %s\n' "$name" "$state" "$nte"
+                printf '%-44s %-16s %-20s' "$name" "$state" "$nte"
+                if [[ "$links" == "true" ]]; then
+                    printf ' %s' "$(console_link_for "$ocid")"
+                fi
+                printf '\n'
             done
             ;;
     esac

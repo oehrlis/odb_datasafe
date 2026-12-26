@@ -118,3 +118,30 @@ EOF
     [[ "$output" != *"Unknown audit trail state"* ]]
 }
 
+
+@test "ds_audit_trail_state: --console-links adds console-url to json and csv" {
+    run "${BIN_DIR}/ds_audit_trail_state.sh" --trails-json "${TRAILS_FILE}" -f json \
+        --console-links --oci-region eu-zurich-1
+    [ "$status" -eq 0 ]
+    [[ "$output" == *'"console-url": "https://cloud.oracle.com/data-safe/target-databases/ocid1.datasafetargetdatabase.oc1..t1?region=eu-zurich-1"'* ]]
+
+    run "${BIN_DIR}/ds_audit_trail_state.sh" --trails-json "${TRAILS_FILE}" -f csv \
+        --console-links --oci-region eu-zurich-1
+    [ "$status" -eq 0 ]
+    [[ "$output" == *",id,console-url"* ]]
+    [[ "$output" == *"?region=eu-zurich-1"* ]]
+}
+
+@test "ds_audit_trail_state: no console-url without --console-links" {
+    run "${BIN_DIR}/ds_audit_trail_state.sh" --trails-json "${TRAILS_FILE}" -f csv --oci-region eu-zurich-1
+    [ "$status" -eq 0 ]
+    [[ "$output" != *"console-url"* ]]
+    [[ "$output" != *"cloud.oracle.com"* ]]
+}
+
+@test "ds_audit_trail_state: --console-links shows the link in the table" {
+    run "${BIN_DIR}/ds_audit_trail_state.sh" --trails-json "${TRAILS_FILE}" --console-links --oci-region eu-zurich-1
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"CONSOLE"* ]]
+    [[ "$output" == *"https://cloud.oracle.com/data-safe/target-databases/"* ]]
+}

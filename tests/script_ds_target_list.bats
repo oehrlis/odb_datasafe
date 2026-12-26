@@ -136,3 +136,32 @@ JSON
     [[ "$output" == *"Issue summary: none"* ]]
     [[ "$output" == *"Top affected SIDs: none"* ]]
 }
+
+@test "ds_target_list.sh --console-links appends a console-url field (details)" {
+    local sample_json="${BATS_TEST_TMPDIR}/targets_links.json"
+    cat > "$sample_json" <<'JSON'
+{"data":[
+  {"id":"ocid1.datasafetargetdatabase.oc1.eu-zurich-1.aaaaexample","display-name":"c1_cdb01_pdb1","lifecycle-state":"ACTIVE","infrastructure-type":"ORACLE_CLOUD"}
+]}
+JSON
+    run bash -c '"$1" --input-json "$2" --mode details -f csv --console-links 2> /dev/null' _ "${BIN_DIR}/ds_target_list.sh" "$sample_json"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"display-name,lifecycle-state,infrastructure-type,console-url"* ]]
+    [[ "$output" == *"https://cloud.oracle.com/data-safe/target-databases/ocid1.datasafetargetdatabase.oc1.eu-zurich-1.aaaaexample?region=eu-zurich-1"* ]]
+
+    run bash -c '"$1" --input-json "$2" --mode details --console-links 2> /dev/null' _ "${BIN_DIR}/ds_target_list.sh" "$sample_json"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"?region=eu-zurich-1"* ]]
+}
+
+@test "ds_target_list.sh without --console-links has no console-url field" {
+    local sample_json="${BATS_TEST_TMPDIR}/targets_nolinks.json"
+    cat > "$sample_json" <<'JSON'
+{"data":[
+  {"id":"ocid1.datasafetargetdatabase.oc1.eu-zurich-1.aaaaexample","display-name":"c1_cdb01_pdb1","lifecycle-state":"ACTIVE","infrastructure-type":"ORACLE_CLOUD"}
+]}
+JSON
+    run bash -c '"$1" --input-json "$2" --mode details -f csv 2> /dev/null' _ "${BIN_DIR}/ds_target_list.sh" "$sample_json"
+    [ "$status" -eq 0 ]
+    [[ "$output" != *"console-url"* ]]
+}

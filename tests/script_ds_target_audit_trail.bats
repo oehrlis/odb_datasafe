@@ -298,3 +298,33 @@ EOF
     run grep -c "audit-trail start" "${CALL_LOG}"
     [ "$output" = "0" ]
 }
+
+@test "ds_target_audit_trail.sh --list --console-links adds the link (csv)" {
+    local sample_json="${BATS_TEST_TMPDIR}/targets_links.json"
+    cat > "$sample_json" <<'JSON'
+{"data":[
+  {"id":"ocid1.datasafetargetdatabase.oc1.eu-zurich-1.aaaaexample","display-name":"prod_cdb01_CDBROOT",
+   "lifecycle-state":"ACTIVE","compartment-id":"ocid1.compartment.oc1..testcomp"}
+]}
+JSON
+    cat > "${TEST_BIN_DIR}/oci" <<'EOF2'
+#!/usr/bin/env bash
+[[ "$*" == *"--version"* ]] && { echo "3.0.0"; exit 0; }
+[[ "$*" == *"audit-trail list"* ]] && { printf '{"data":{"items":[]}}\n'; exit 0; }
+printf '{"data":[]}\n'; exit 0
+EOF2
+    chmod +x "${TEST_BIN_DIR}/oci"
+
+    run bash -c '"$1" --list --input-json "$2" -f csv --console-links 2> /dev/null' _ "${BIN_DIR}/ds_target_audit_trail.sh" "$sample_json"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"target,target-id,trail-state,note,console-url"* ]]
+    [[ "$output" == *"https://cloud.oracle.com/data-safe/target-databases/ocid1.datasafetargetdatabase.oc1.eu-zurich-1.aaaaexample?region=eu-zurich-1"* ]]
+
+    run bash -c '"$1" --list --input-json "$2" -f json --console-links 2> /dev/null' _ "${BIN_DIR}/ds_target_audit_trail.sh" "$sample_json"
+    [ "$status" -eq 0 ]
+    run jq -r '.[0]["console-url"]' <<< "$output"
+    [[ "$output" == "https://cloud.oracle.com/data-safe/target-databases/"* ]]
+
+    run bash -c '"$1" --list --input-json "$2" -f csv 2> /dev/null' _ "${BIN_DIR}/ds_target_audit_trail.sh" "$sample_json"
+    [[ "$output" != *"console-url"* ]]
+}

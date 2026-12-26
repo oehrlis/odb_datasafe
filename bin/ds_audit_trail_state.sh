@@ -91,6 +91,7 @@ Options:
     -q, --quiet                 Quiet mode
         --log-file FILE         Log to file
         --no-color              Disable colored output
+        --console-links         Add the OCI Console link of the target (env: DS_CONSOLE_LINKS=true)
 
   OCI:
         --oci-profile PROFILE   OCI CLI profile (default: ${OCI_CLI_PROFILE:-DEFAULT})
@@ -340,25 +341,33 @@ summary_json() {
 # Output..: Table to stdout
 # ------------------------------------------------------------------------------
 render_detail_table() {
-    local rows="$1"
-    printf '%-50s %-16s %-16s %-10s %s\n' \
+    local rows="$1" links=false
+    console_links_enabled && links=true
+    printf '%-50s %-16s %-16s %-10s %s' \
         "DISPLAY-NAME" "EFFECTIVE-STATE" "LIFECYCLE-STATE" "AUTO-PURGE" "DETAILS"
+    [[ "$links" == "true" ]] && printf '  %s' "CONSOLE"
+    printf '\n'
     printf '%-50s %-16s %-16s %-10s %s\n' \
         "$(printf '%0.s-' {1..50})" "$(printf '%0.s-' {1..16})" \
         "$(printf '%0.s-' {1..16})" "$(printf '%0.s-' {1..10})" \
         "$(printf '%0.s-' {1..30})"
 
-    local name eff_state lc_state purge details
-    while IFS=$'\t' read -r name eff_state lc_state purge details; do
+    local name eff_state lc_state purge details url
+    while IFS=$'\t' read -r name eff_state lc_state purge details url; do
         [[ -z "$name" ]] && continue
-        printf '%-50s %-16s %-16s %-10s %s\n' \
+        printf '%-50s %-16s %-16s %-10s %s' \
             "$name" "$eff_state" "$lc_state" "$purge" "${details:--}"
+        if [[ "$links" == "true" ]]; then
+            printf '  %s' "${url:--}"
+        fi
+        printf '\n'
     done < <(jq -r '.[] | [
         .["display-name"],
         .["effective-state"],
         .["lifecycle-state"],
         (if .["is-auto-purge-enabled"] == true then "on" else "off" end),
-        (.["lifecycle-details"] // "")
+        (.["lifecycle-details"] // "" | if . == "" then "-" else . end),
+        (.["console-url"] // "" | if . == "" then "-" else . end)
     ] | @tsv' <<< "$rows")
 }
 
@@ -390,7 +399,7 @@ render_summary_table() {
 # ------------------------------------------------------------------------------
 render_report() {
     local rows summary
-    rows=$(build_rows)
+    rows=$(build_rows | console_links_annotate "target-id")
     ds_warn_unknown_trail_states "$rows" effective-state
     summary=$(summary_json "$rows")
 
@@ -404,8 +413,14 @@ render_report() {
             ;;
         csv)
             if [[ "$SUMMARY_MODE" != "only" ]]; then
-                printf 'display-name,effective-state,status,lifecycle-state,lifecycle-details,auto-purge,target-id,id\n'
-                jq -r '.[] | [
+                # console-url is appended last and only with --console-links
+                local url_head="" links=false
+                if console_links_enabled; then
+                    url_head=",console-url"
+                    links=true
+                fi
+                printf 'display-name,effective-state,status,lifecycle-state,lifecycle-details,auto-purge,target-id,id%s\n' "$url_head"
+                jq -r --argjson links "$links" '.[] | [
                     .["display-name"],
                     .["effective-state"],
                     .["status"],
@@ -414,7 +429,7 @@ render_report() {
                     .["is-auto-purge-enabled"],
                     .["target-id"],
                     .["id"]
-                ] | @csv' <<< "$rows"
+                ] + (if $links then [.["console-url"] // ""] else [] end) | @csv' <<< "$rows"
             fi
             if [[ "$SUMMARY_MODE" != "none" ]]; then
                 [[ "$SUMMARY_MODE" == "both" ]] && printf '\n'

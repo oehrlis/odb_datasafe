@@ -90,6 +90,7 @@ Options:
     -r, --report TYPE           Report type: all|tags|env|missing|undef (default: ${REPORT_TYPE})
     -f, --format FMT            Output format: table|json|csv (default: ${OUTPUT_FORMAT})
         --namespace NS          Tag namespace (default: ${TAG_NAMESPACE})
+        --console-links         Add the OCI Console link to the tag overview (-r all|tags; env: DS_CONSOLE_LINKS=true)
 
 Report Types:
     all       - All reports
@@ -272,8 +273,16 @@ report_all_tags() {
     local targets_json
     targets_json=$(get_targets_with_tags)
 
+    # --console-links: console-url is appended last (table, csv and json)
+    local links=false url_head=""
+    if console_links_enabled; then
+        links=true
+        url_head=",Console URL"
+        targets_json=$(jq -c '.data' <<< "$targets_json" | console_links_annotate "id" | jq -c '{data: .}')
+    fi
+
     if [[ "$OUTPUT_FORMAT" == "table" ]]; then
-        echo "$targets_json" | jq -r "
+        echo "$targets_json" | jq -r --argjson links "$links" "
             .data[] | 
             [
                 .\"display-name\",
@@ -281,11 +290,13 @@ report_all_tags() {
                 .\"defined-tags\".${TAG_NAMESPACE}.ContainerStage // \"unset\",
                 .\"defined-tags\".${TAG_NAMESPACE}.ContainerType // \"unset\",
                 .\"defined-tags\".${TAG_NAMESPACE}.Classification // \"unset\"
-            ] | 
+            ] + (if \$links then [(.\"console-url\" // \"-\")] else [] end) | 
             @tsv
         " | {
-            printf "%-50s %-15s %-15s %-15s %-15s\n" \
+            printf "%-50s %-15s %-15s %-15s %-15s" \
                 "Display Name" "Environment" "ContainerStage" "ContainerType" "Classification"
+            [[ "$links" == "true" ]] && printf " %s" "Console URL"
+            printf "\n"
             printf "%-50s %-15s %-15s %-15s %-15s\n" \
                 "$(printf '%.50s' '--------------------------------------------------')" \
                 "$(printf '%.15s' '---------------')" \
@@ -293,14 +304,18 @@ report_all_tags() {
                 "$(printf '%.15s' '---------------')" \
                 "$(printf '%.15s' '---------------')"
 
-            while IFS=$'\t' read -r name env stage type class; do
-                printf "%-50s %-15s %-15s %-15s %-15s\n" \
+            while IFS=$'\t' read -r name env stage type class url; do
+                printf "%-50s %-15s %-15s %-15s %-15s" \
                     "${name:0:48}" "$env" "$stage" "$type" "$class"
+                if [[ "$links" == "true" ]]; then
+                    printf " %s" "$url"
+                fi
+                printf "\n"
             done
         }
     elif [[ "$OUTPUT_FORMAT" == "csv" ]]; then
-        echo "Display Name,Environment,ContainerStage,ContainerType,Classification"
-        echo "$targets_json" | jq -r "
+        echo "Display Name,Environment,ContainerStage,ContainerType,Classification${url_head}"
+        echo "$targets_json" | jq -r --argjson links "$links" "
             .data[] | 
             [
                 .\"display-name\",
@@ -308,17 +323,17 @@ report_all_tags() {
                 .\"defined-tags\".${TAG_NAMESPACE}.ContainerStage // \"unset\",
                 .\"defined-tags\".${TAG_NAMESPACE}.ContainerType // \"unset\",
                 .\"defined-tags\".${TAG_NAMESPACE}.Classification // \"unset\"
-            ] | 
+            ] + (if \$links then [(.\"console-url\" // \"\")] else [] end) | 
             @csv
         "
     else # json
-        echo "$targets_json" | jq ".data[] | {
+        echo "$targets_json" | jq --argjson links "$links" ".data[] | {
             \"display-name\": .\"display-name\",
             \"environment\": .\"defined-tags\".${TAG_NAMESPACE}.Environment // \"unset\",
             \"container-stage\": .\"defined-tags\".${TAG_NAMESPACE}.ContainerStage // \"unset\",
             \"container-type\": .\"defined-tags\".${TAG_NAMESPACE}.ContainerType // \"unset\",
             \"classification\": .\"defined-tags\".${TAG_NAMESPACE}.Classification // \"unset\"
-        }"
+        } + (if \$links then {\"console-url\": (.\"console-url\" // \"\")} else {} end)"
     fi
     echo
 }

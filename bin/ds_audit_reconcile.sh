@@ -127,6 +127,7 @@ Options:
     -q, --quiet                 Quiet mode
         --log-file FILE         Log to file
         --no-color              Disable colored output
+        --console-links         Show the OCI Console link under each listed target (env: DS_CONSOLE_LINKS=true)
 
   OCI:
         --oci-profile PROFILE   OCI CLI profile (default: ${OCI_CLI_PROFILE:-DEFAULT})
@@ -712,8 +713,12 @@ print_rows() {
     local shown="$total"
     [[ "$max" -gt 0 && "$shown" -gt "$max" ]] && shown="$max"
 
-    jq -r --argjson n "$shown" \
-        '.[0:$n][] | "    \(.target)  [\(.environment)/\(.type)]  \(.["trail-state"])"' <<< "$rows"
+    # With --console-links the Console URL follows on its own line; a target
+    # without a link (unknown type, no region) gets none.
+    jq -c --argjson n "$shown" '.[0:$n]' <<< "$rows" \
+        | console_links_annotate "target-id" \
+        | jq -r '.[] | "    \(.target)  [\(.environment)/\(.type)]  \(.["trail-state"])"
+            + (if (.["console-url"] // "") != "" then "\n      \(.["console-url"])" else "" end)'
 
     [[ "$shown" -lt "$total" ]] && printf '    ... and %s more\n' "$((total - shown))"
     return 0

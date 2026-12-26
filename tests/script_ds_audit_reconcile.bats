@@ -325,3 +325,22 @@ reconcile() {
     [ -s "$out" ]
     grep -q "Data Safe Audit Reconcile Report" "$out"
 }
+
+# ---------------------------------------------------------------------------
+# OCI Console links
+# ---------------------------------------------------------------------------
+
+@test "ds_audit_reconcile.sh lists no console link by default" {
+    run reconcile --oci-region eu-zurich-1
+    [ "$status" -eq 0 ]
+    [[ "$output" != *"cloud.oracle.com"* ]]
+}
+
+@test "ds_audit_reconcile.sh --console-links puts the link under the target" {
+    run reconcile --console-links --oci-region eu-zurich-1
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"PRODDB02_PDB9"* ]]
+    [[ "$output" == *"https://cloud.oracle.com/data-safe/target-databases/ocid1.datasafetargetdatabase.oc1..p3?region=eu-zurich-1"* ]]
+    run grep -c -e "target-database update" -e "audit-trail start" "${CALL_LOG}"
+    [ "$output" = "0" ]
+}

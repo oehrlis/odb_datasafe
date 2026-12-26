@@ -455,6 +455,10 @@ parse_common_opts() {
                 LOG_FILE="$2"
                 shift 2
                 ;;
+            --console-links)
+                export DS_CONSOLE_LINKS=true
+                shift
+                ;;
             --no-color)
                 LOG_COLORS=never
                 _init_colors
@@ -608,6 +612,95 @@ confirm() {
 # ------------------------------------------------------------------------------
 is_ocid() {
     [[ "$1" =~ ^ocid1\. ]]
+}
+
+# ------------------------------------------------------------------------------
+# Function: oci_console_url
+# Purpose.: Build the OCI Console link for a resource from its OCID
+# Args....: $1 - Resource OCID
+#           $2 - Region identifier (optional; default: region segment of the
+#                OCID, then OCI_CLI_REGION)
+# Returns.: 0 link printed, 1 no link (not an OCID, unknown resource type or
+#           no region known)
+# Output..: URL on stdout, nothing when there is no link
+# Notes...: Table-driven by resource type (second OCID segment). An unknown
+#           type yields no link - a wrong link is worse than none.
+# ------------------------------------------------------------------------------
+oci_console_url() {
+    local ocid="${1:-}" region="${2:-}"
+    is_ocid "$ocid" || return 1
+
+    local -a parts=()
+    IFS='.' read -r -a parts <<< "$ocid"
+    local rtype="${parts[1]:-}"
+    [[ -z "$region" ]] && region="${parts[3]:-}"
+    [[ -z "$region" && -n "${OCI_CLI_REGION:-}" ]] && region="$OCI_CLI_REGION"
+    [[ -n "$region" && "$region" =~ ^[a-z0-9-]+$ ]] || return 1
+
+    local path
+    case "$rtype" in
+        datasafetargetdatabase) path="data-safe/target-databases" ;;
+        compartment) path="identity/compartments" ;;
+        instance) path="compute/instances" ;;
+        *) return 1 ;;
+    esac
+    printf 'https://cloud.oracle.com/%s/%s?region=%s\n' "$path" "$ocid" "$region"
+}
+
+# ------------------------------------------------------------------------------
+# Function: console_links_enabled
+# Purpose.: Check whether console links are switched on (--console-links or
+#           DS_CONSOLE_LINKS)
+# Args....: None
+# Returns.: 0 on, 1 off; unknown values are an error (exit)
+# Output..: None
+# ------------------------------------------------------------------------------
+console_links_enabled() {
+    case "${DS_CONSOLE_LINKS:-false}" in
+        1 | [Tt][Rr][Uu][Ee] | [Yy][Ee][Ss]) return 0 ;;
+        0 | [Ff][Aa][Ll][Ss][Ee] | [Nn][Oo] | "") return 1 ;;
+        *) die "Invalid DS_CONSOLE_LINKS: ${DS_CONSOLE_LINKS} (use true or false)" ;;
+    esac
+}
+
+# ------------------------------------------------------------------------------
+# Function: console_link_for
+# Purpose.: Console link for an OCID when links are enabled
+# Args....: $1 - Resource OCID
+# Returns.: 0 always (empty output = no link)
+# Output..: URL or empty string
+# ------------------------------------------------------------------------------
+console_link_for() {
+    console_links_enabled || return 0
+    oci_console_url "$1" || true
+}
+
+# ------------------------------------------------------------------------------
+# Function: console_links_annotate
+# Purpose.: Add a "console-url" field to every object of a JSON array
+# Args....: $1 - Name of the field holding the OCID
+#           stdin - JSON array of objects
+# Returns.: 0 on success
+# Output..: JSON array on stdout; unchanged when links are off. An object
+#           without a link gets "" (unknown type or no OCID).
+# Notes...: The OCID-to-URL map goes to jq via process substitution, not
+#           --argjson: a large fleet exceeds the per-argument limit.
+# ------------------------------------------------------------------------------
+console_links_annotate() {
+    local field="$1" json
+    json=$(cat)
+    if ! console_links_enabled; then
+        printf '%s\n' "$json"
+        return 0
+    fi
+    local id url map=""
+    while IFS= read -r id; do
+        url=$(oci_console_url "$id" || true)
+        [[ -n "$url" ]] && map+="${id}"$'\t'"${url}"$'\n'
+    done < <(jq -r --arg f "$field" '[.[][$f] // empty] | unique | .[]' <<< "$json")
+    jq --arg f "$field" \
+        --slurpfile m <(printf '%s' "$map" | jq -R -s -c 'split("\n") | map(select(length > 0) | split("\t") | {(.[0]): .[1]}) | add // {}') \
+        '[.[] | . + {"console-url": ($m[0][.[$f] // ""] // "")}]' <<< "$json"
 }
 
 # ------------------------------------------------------------------------------

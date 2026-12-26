@@ -109,6 +109,7 @@ Options:
   OCI:
     --oci-profile PROFILE               OCI CLI profile (default: ${OCI_CLI_PROFILE:-DEFAULT})
     --oci-region REGION                 OCI region
+    --console-links                     Add the OCI Console link per target in --mode details (env: DS_CONSOLE_LINKS=true)
     --oci-config FILE                   OCI config file (default: ${OCI_CLI_CONFIG_FILE:-~/.oci/config})
 
   Selection:
@@ -2022,6 +2023,8 @@ show_details_table() {
     for field in "${field_array[@]}"; do
         if [[ "$field" == "display-name" ]]; then
             field_widths+=(50)
+        elif [[ "$field" == "console-url" ]]; then
+            field_widths+=(0) # never truncate a link
         else
             field_widths+=(30)
         fi
@@ -2059,9 +2062,11 @@ show_details_table() {
                 local width=${field_widths[$idx]}
                 local max_len=$((width - 2))
 
-                # Truncate long values
-                local display_value="${value:0:$max_len}"
-                [[ ${#value} -gt $max_len ]] && display_value="${display_value}.."
+                # Truncate long values (width 0 = no truncation)
+                local display_value="$value"
+                if [[ "$width" -gt 0 && ${#value} -gt $max_len ]]; then
+                    display_value="${value:0:$max_len}.."
+                fi
                 printf "%-${width}s " "$display_value"
                 idx=$((idx + 1))
             done
@@ -2689,6 +2694,14 @@ do_work() {
             show_overview "$json_data"
             ;;
         details)
+            if console_links_enabled; then
+                # console-url is a virtual field derived from the target id;
+                # it is appended to an explicit field list, last
+                json_data=$(jq -c '.data' <<< "$json_data" | console_links_annotate "id" | jq -c '{data: .}')
+                if [[ "$FIELDS" != "all" && ",${FIELDS}," != *",console-url,"* ]]; then
+                    FIELDS="${FIELDS},console-url"
+                fi
+            fi
             case "$OUTPUT_FORMAT" in
                 table)
                     show_details_table "$json_data" "$FIELDS"

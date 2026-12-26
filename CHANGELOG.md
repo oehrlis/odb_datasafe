@@ -10,6 +10,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- OCI Console links: `oci_console_url` (OCID + region -> link), `console_links_enabled` and
+  `console_links_annotate` in `lib/common.sh`; `--console-links` / `DS_CONSOLE_LINKS=true` in
+  `ds_trail_report.sh`, `ds_audit_trail_state.sh`, `ds_audit_reconcile.sh`, `ds_target_audit_trail.sh --list`,
+  `ds_target_details.sh`, `ds_target_list.sh --mode details` and `ds_tg_report.sh`. Off by default; CSV gets
+  `console-url` as last column, JSON a `console-url` field - existing columns do not move. Resource types in
+  the table: Data Safe target database, compartment, compute instance; any other type gives no link.
+  Session decision (reversible): the Data Safe on-premises connector and audit profile paths are not in the
+  table because the Console route was not verified. Tests: `tests/lib_console_links.bats` and one block per script
+- `README.md`: example output of `ds_trail_report.sh` and the `ds_audit_reconcile.sh` dry-run (invented values)
+  and a section on the Console links
+
 - Public-readiness: `SECURITY.md`, `CONTRIBUTING.md`, a "not an Oracle product, no Oracle support" notice, a
   5-minute start and a read/write table of all scripts in `README.md`
 

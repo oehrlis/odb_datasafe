@@ -95,6 +95,7 @@ Options:
 
   Output:
     -f, --format FMT            Output format: table|json|csv (default: ${FORMAT})
+        --console-links         Add the OCI Console link per target (env: DS_CONSOLE_LINKS=true)
     -d, --output-dir DIR        Output directory (default: ${OUTPUT_FOLDER})
                                 Creates directory if it does not exist
                                 Filenames: datasafe_target_details_<TARGETS>.<format>
@@ -231,6 +232,10 @@ parse_arguments() {
                 need_val "$1" "${2:-}"
                 OCI_CLI_PROFILE="$2"
                 shift 2
+                ;;
+            --console-links)
+                export DS_CONSOLE_LINKS=true
+                shift
                 ;;
             --oci-region)
                 need_val "$1" "${2:-}"
@@ -598,6 +603,7 @@ compute_output_filename() {
 # ------------------------------------------------------------------------------
 emit_output() {
     local count
+    DETAILS_JSON=$(console_links_annotate "datasafe_ocid" <<< "$DETAILS_JSON")
     count=$(echo "$DETAILS_JSON" | jq 'length')
 
     case "$FORMAT" in
@@ -620,24 +626,30 @@ emit_output() {
             if [[ "$TO_FILE" == "true" ]]; then
                 {
                     echo "$DETAILS_JSON" | jq -r '.[] | [
+                        (.["console-url"] // "-"),
                         .display_name, .datasafe_ocid, .lifecycle, .created_at,
                         .infra_type, .target_type, .host, (.port // ""), .service_name,
                         .connector_name, .compartment_id, .cluster, .cdb, .pdb
                     ] | @tsv' | while IFS=$'\t' read -r \
-                        disp ocid lifecycle created infra ttype host port svc conn comp cluster cdb pdb; do
-                        printf "%-30s | %-50s | %-15s | %-20s | %s / %s\n" \
+                        url disp ocid lifecycle created infra ttype host port svc conn comp cluster cdb pdb; do
+                        printf "%-30s | %-50s | %-15s | %-20s | %s / %s" \
                             "$disp" "$ocid" "$lifecycle" "$created" "$infra" "$ttype"
+                        if console_links_enabled; then
+                            printf " | %s" "$url"
+                        fi
+                        printf "\n"
                     done
                 } > "${FINAL_OUTPUT_FILE}"
                 log_info "Wrote $count targets as table to ${FINAL_OUTPUT_FILE}"
             else
                 local i=0
                 echo "$DETAILS_JSON" | jq -r '.[] | [
+                    (.["console-url"] // "-"),
                     .display_name, .datasafe_ocid, .lifecycle, .created_at,
                     .infra_type, .target_type, .host, (.port // ""), .service_name,
                     .connector_name, .compartment_id, .cluster, .cdb, .pdb
                 ] | @tsv' | while IFS=$'\t' read -r \
-                    disp ocid lifecycle created infra ttype host port svc conn comp cluster cdb pdb; do
+                    url disp ocid lifecycle created infra ttype host port svc conn comp cluster cdb pdb; do
                     i=$((i + 1)) || true
                     printf "\n"
                     printf "== Target %d ======================================================\n" "$i"
@@ -650,6 +662,9 @@ emit_output() {
                     printf "Connector      : %s\n" "$conn"
                     printf "Compartment    : %s\n" "$comp"
                     printf "Cluster/CDB/PDB: %s / %s / %s\n" "$cluster" "$cdb" "$pdb"
+                    if console_links_enabled; then
+                        printf "Console        : %s\n" "$url"
+                    fi
                 done
                 printf "\n"
                 log_info "Displayed $count targets"
@@ -657,14 +672,20 @@ emit_output() {
             ;;
 
         csv)
+            # console_url is appended last and only with --console-links
+            local url_head="" links=false
+            if console_links_enabled; then
+                url_head=",console_url"
+                links=true
+            fi
             {
-                echo 'datasafe_ocid,display_name,lifecycle,created_at,infra_type,target_type,host,port,service_name,connector_name,compartment_id,cluster,cdb,pdb'
-                echo "$DETAILS_JSON" | jq -r '.[] | [
+                echo "datasafe_ocid,display_name,lifecycle,created_at,infra_type,target_type,host,port,service_name,connector_name,compartment_id,cluster,cdb,pdb${url_head}"
+                echo "$DETAILS_JSON" | jq -r --argjson links "$links" '.[] | [
                     .datasafe_ocid, .display_name, .lifecycle, .created_at,
                     .infra_type, .target_type, .host, (.port // ""),
                     .service_name, .connector_name, .compartment_id,
                     .cluster, .cdb, .pdb
-                ] | @csv'
+                ] + (if $links then [.["console-url"] // ""] else [] end) | @csv'
             } > "${FINAL_OUTPUT_FILE}"
 
             log_info "Wrote $count target details to ${FINAL_OUTPUT_FILE}"

@@ -252,3 +252,48 @@ report() {
     [[ "$output" == *"OTHER  UNKNOWN"* ]]
 }
 
+
+# ---------------------------------------------------------------------------
+# OCI Console links
+# ---------------------------------------------------------------------------
+
+@test "ds_trail_report.sh: no console link without --console-links" {
+    run report -f csv --oci-region eu-zurich-1
+    [ "$status" -eq 0 ]
+    [[ "$output" != *"cloud.oracle.com"* ]]
+    [[ "$output" != *"console-url"* ]]
+}
+
+@test "ds_trail_report.sh: --console-links adds a console-url column to csv" {
+    run report -f csv --console-links --oci-region eu-zurich-1
+    [ "$status" -eq 0 ]
+    [[ "$output" == *",volume-bytes,console-url"* ]]
+    [[ "$output" == *"https://cloud.oracle.com/data-safe/target-databases/ocid1.datasafetargetdatabase.oc1..p1?region=eu-zurich-1"* ]]
+}
+
+@test "ds_trail_report.sh: --console-links adds console-url to json rows" {
+    run report -f json --console-links --oci-region eu-zurich-1
+    [ "$status" -eq 0 ]
+    run jq -r '.rows[0]["console-url"]' <<< "$output"
+    [[ "$output" == "https://cloud.oracle.com/data-safe/target-databases/"* ]]
+}
+
+@test "ds_trail_report.sh: --console-links shows the link in the table" {
+    run report --console-links --oci-region eu-zurich-1
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"CONSOLE"* ]]
+    [[ "$output" == *"?region=eu-zurich-1"* ]]
+}
+
+@test "ds_trail_report.sh: --console-links without a known region gives no link" {
+    run env -u OCI_CLI_REGION "${BIN_DIR}/ds_trail_report.sh" \
+        --input-json "${TARGETS_FILE}" --trails-json "${TRAILS_FILE}" \
+        --profiles-json "${PROFILES_FILE}" -f csv --console-links
+    [ "$status" -eq 0 ]
+    [[ "$output" != *"cloud.oracle.com"* ]]
+}
+
+@test "ds_trail_report.sh: invalid DS_CONSOLE_LINKS value is an error" {
+    DS_CONSOLE_LINKS=maybe run report -f csv
+    [ "$status" -ne 0 ]
+}

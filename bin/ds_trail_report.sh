@@ -102,6 +102,7 @@ Options:
     -q, --quiet                 Quiet mode
         --log-file FILE         Log to file
         --no-color              Disable colored output
+        --console-links         Add the OCI Console link per target (env: DS_CONSOLE_LINKS=true)
 
   OCI:
         --oci-profile PROFILE   OCI CLI profile (default: ${OCI_CLI_PROFILE:-DEFAULT})
@@ -404,6 +405,7 @@ build_rows() {
     ROWS_JSON=$(ds_build_trail_rows \
         "$TARGETS_PAYLOAD_JSON" "$TRAILS_ITEMS_JSON" "$PROFILES_ITEMS_JSON" \
         "$TAG_NAMESPACE" "$STATE_FILTER") || die "Failed to build report rows"
+    ROWS_JSON=$(console_links_annotate "target-id" <<< "$ROWS_JSON")
     ds_warn_unknown_trail_states "$ROWS_JSON"
 
     return 0
@@ -417,19 +419,27 @@ build_rows() {
 # Output..: Table to stdout
 # ------------------------------------------------------------------------------
 render_detail_table() {
-    printf '%-44s %-6s %-8s %-16s %-10s %10s\n' \
+    local links=false
+    console_links_enabled && links=true
+    printf '%-44s %-6s %-8s %-16s %-10s %10s' \
         "TARGET" "ENV" "TYPE" "TRAIL STATE" "AUTO-PURGE" "VOLUME"
+    [[ "$links" == "true" ]] && printf ' %s' "CONSOLE"
+    printf '\n'
     printf '%-44s %-6s %-8s %-16s %-10s %10s\n' \
         "$(printf '%0.s-' {1..44})" "$(printf '%0.s-' {1..6})" \
         "$(printf '%0.s-' {1..8})" "$(printf '%0.s-' {1..16})" \
         "$(printf '%0.s-' {1..10})" "$(printf '%0.s-' {1..10})"
 
-    local name env type state purge volume
-    while IFS=$'\t' read -r name env type state purge volume; do
+    local name env type state purge volume url
+    while IFS=$'\t' read -r name env type state purge volume url; do
         [[ -z "$name" ]] && continue
-        printf '%-44s %-6s %-8s %-16s %-10s %10s\n' \
+        printf '%-44s %-6s %-8s %-16s %-10s %10s' \
             "$name" "$env" "$type" "$state" "$purge" "$(ds_format_bytes "$volume")"
-    done < <(jq -r '.[] | [.target, .environment, .type, .["trail-state"], .["auto-purge"], (.["volume-bytes"] // "")] | @tsv' <<< "$ROWS_JSON")
+        if [[ "$links" == "true" ]]; then
+            printf ' %s' "$url"
+        fi
+        printf '\n'
+    done < <(jq -r '.[] | [.target, .environment, .type, .["trail-state"], .["auto-purge"], (.["volume-bytes"] // ""), (.["console-url"] // "")] | @tsv' <<< "$ROWS_JSON")
 }
 
 # ------------------------------------------------------------------------------
@@ -488,10 +498,18 @@ render_report() {
             ;;
         csv)
             if [[ "$SUMMARY_MODE" != "only" ]]; then
-                printf 'target,target-id,environment,type,stage,target-state,trail-state,trail-count,auto-purge,volume-bytes\n'
-                jq -r '.[] | [.target, .["target-id"], .environment, .type, .stage,
+                # console-url is appended last and only with --console-links:
+                # positional CSV readers keep working
+                local url_head="" links=false
+                if console_links_enabled; then
+                    url_head=",console-url"
+                    links=true
+                fi
+                printf 'target,target-id,environment,type,stage,target-state,trail-state,trail-count,auto-purge,volume-bytes%s\n' "$url_head"
+                jq -r --argjson links "$links" '.[] | [.target, .["target-id"], .environment, .type, .stage,
                               .["target-state"], .["trail-state"], .["trail-count"],
-                              .["auto-purge"], (.["volume-bytes"] // "")] | @csv' <<< "$ROWS_JSON"
+                              .["auto-purge"], (.["volume-bytes"] // "")]
+                              + (if $links then [.["console-url"] // ""] else [] end) | @csv' <<< "$ROWS_JSON"
             fi
             if [[ "$SUMMARY_MODE" != "none" ]]; then
                 [[ "$SUMMARY_MODE" == "both" ]] && printf '\n'
