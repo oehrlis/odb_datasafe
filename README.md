@@ -47,6 +47,7 @@ explicit `--dry-run` (`-n`). Run `--dry-run` first.
 | `ds_target_list.sh`, `ds_target_details.sh`, `ds_target_export.sh`, `ds_target_connect_details.sh` | read | - |
 | `ds_target_list_connector.sh`, `ds_target_connector_summary.sh` | read | - |
 | `ds_audit_trail_state.sh`, `ds_trail_report.sh`, `ds_tg_report.sh` | read | - |
+| `ds_target_reconcile.sh` | read | report only, no register or delete |
 | `ds_fleet_assessment_stats.sh`, `ds_find_untagged_targets.sh` | read | - |
 | `ds_version.sh`, `odb_datasafe_help.sh`, `datasafe_help.sh`, `datasafe_env.sh` | local only | - |
 | `ds_audit_reconcile.sh` | write (tags, audit trails) | dry-run by default, `--apply`, `--limit N` per run |
@@ -184,6 +185,7 @@ export DS_ROOT_COMP="ocid1.compartment.oc1....."
 - ⚡ **[Quick Reference](doc/quickref.md)** — Command cheat sheet with examples
 - 🔧 **[Installation & Setup](doc/install_datasafe_service.md)** — Detailed setup instructions
 - 🔁 **[Audit Reconcile](doc/audit_reconcile.md)** — Wave-based audit rollout and trail reporting
+- 🧮 **[Target Reconcile](doc/target_reconcile.md)** — Missing, orphaned and moved targets against an expected set
 - 🔐 **[OCI IAM Policies](doc/oci-iam-policies.md)** — Required IAM permissions
 - 📝 **[Release Notes](doc/release_notes/)** — Version history
 - 📋 **[CHANGELOG](CHANGELOG.md)** — Detailed change log

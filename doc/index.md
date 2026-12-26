@@ -29,6 +29,7 @@ The `odb_datasafe` extension provides a complete framework for working with Orac
 - **[Standalone Usage](standalone_usage.md)** - Run `odb_datasafe` directly from its folder
 - **[Service Installer Guide](install_datasafe_service.md)** - Install connectors as systemd services
 - **[Audit Reconcile](audit_reconcile.md)** - Wave-based audit rollout and trail reporting
+- **[Target Reconcile](target_reconcile.md)** - Missing, orphaned and moved targets against an expected set
 - **[Troubleshooting Guide](troubleshooting.md)** - Health overview and actions
 - **[Database Prereqs](database_prereqs.md)** - On-prem DB preparation
 - **[IAM Policies Guide](oci-iam-policies.md)** - Required OCI permissions

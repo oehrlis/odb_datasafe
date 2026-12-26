@@ -10,6 +10,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `ds_target_reconcile.sh` (#32, phase 1): compares the registered targets with an expected set
+  (`--expected-file`, `--expected-list`) and reports missing, orphaned and moved targets, plus expected
+  targets that are not ACTIVE. Read-only. `--filter`, `--ignore-file` (wildcards), `--no-move-detection`,
+  `--plan-delete` and `--plan-script` (delete commands, always `--dry-run`, no register plan). It names its
+  scope and the fact that compartments without read permission are invisible; an OCI error gives exit 2 and no
+  report, zero visible targets a warning. Session decisions (reversible): "moved" needs an optional second
+  column (compartment OCID) in the expected set; exit 0 also when findings exist. Doc: `doc/target_reconcile.md`,
+  tests: `tests/script_ds_target_reconcile.bats`. Phase 2 (OCI-native discovery) stays open
 - OCI Console links: `oci_console_url` (OCID + region -> link), `console_links_enabled` and
   `console_links_annotate` in `lib/common.sh`; `--console-links` / `DS_CONSOLE_LINKS=true` in
   `ds_trail_report.sh`, `ds_audit_trail_state.sh`, `ds_audit_reconcile.sh`, `ds_target_audit_trail.sh --list`,

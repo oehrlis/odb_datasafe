@@ -21,6 +21,7 @@ odb_datasafe/                          # OraDBA Extension for Data Safe
 │   ├── ds_target_refresh.sh           # Refresh Data Safe targets
 │   ├── ds_target_audit_trail.sh       # Start or list audit trails
 │   ├── ds_audit_reconcile.sh          # Reconcile tags and audit trails
+│   ├── ds_target_reconcile.sh         # Report missing and orphaned targets (read-only)
 │   ├── ds_trail_report.sh             # Audit trail state report per target
 │   ├── ds_target_update_*.sh          # Update target properties
 │   ├── ds_connector_update.sh         # Update Data Safe connector
@@ -203,6 +204,9 @@ bin/ds_audit_reconcile.sh -A --apply --skip-trails
 
 # Trails only, restricted to one database family
 bin/ds_audit_reconcile.sh -A --apply --skip-tagging --target-filter '^PRODDB0' --limit 50
+
+# Which expected databases are not registered (read-only report)
+bin/ds_target_reconcile.sh -A --expected-file databases.txt
 
 # Consolidated issue summary (all issue categories)
 bin/ds_target_list.sh --mode health
